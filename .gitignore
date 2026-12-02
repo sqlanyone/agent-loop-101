@@ -1,0 +1,20 @@
+# Secrets: never committed (any .env or .env.* file); templates (*.example) stay tracked
+.env
+.env.*
+!.env*.example
+
+# Local planning notes, learner progress, and generated HTML run reports: never committed
+_local/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Lab 1 stretch goal: saved conversation files
+history_*.json
+
+# OS
+.DS_Store

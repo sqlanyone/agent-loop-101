@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimizing Context and Turns</title>
+<meta name="description" content="Compare two recorded runs of the same task and see what a scout keeps out of the main conversation.">
+<meta name="reading-order" content="2">
+<style id="artifact-style">
+:root {
+  color-scheme: light;
+  --canvas: #fafaf8;
+  --surface: #fff;
+  --ink: #17212f;
+  --muted: #475569;
+  --line: #cbd5e1;
+  --rule: #e2e8f0;
+  --well: #f3f4f3;
+  --accent: #1d4ed8;
+  --selection: #eaf0ff;
+  --control: #64748b;
+  --chart: #64748b;
+  --success: #17653a;
+  --danger: #9f2536;
+  --danger-soft: #fbeaec;
+  --radius: .625rem;
+  --inset: clamp(1rem, 2.6vw, 1.75rem);
+  --sans: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --canvas: #111827;
+    --surface: #1f2937;
+    --ink: #e6edf3;
+    --muted: #aab7c8;
+    --line: #475569;
+    --rule: #354154;
+    --well: #263140;
+    --accent: #93c5fd;
+    --selection: #253957;
+    --control: #94a3b8;
+    --chart: #94a3b8;
+    --success: #8fd9a8;
+    --danger: #ffadb6;
+    --danger-soft: #3b2129;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 1rem/1.6 var(--sans);
+}
+.shell {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar .shell {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-height: 3.5rem;
+  font-size: .9375rem;
+  font-weight: 750;
+  letter-spacing: -.02em;
+}
+.brand-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: .4rem;
+  background: var(--ink);
+  color: var(--canvas);
+  font: 700 .875rem/1 var(--mono);
+}
+main.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 2.5vw, 1.5rem);
+  padding-block: clamp(1.5rem, 4vw, 3rem) 3rem;
+}
+.page-heading { padding-bottom: .25rem; }
+h1, h2, h3 { margin: 0; line-height: 1.2; overflow-wrap: anywhere; }
+h1 { font-size: clamp(2rem, 1.25rem + 3vw, 3rem); font-weight: 800; letter-spacing: -.05em; }
+h2 { font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); font-weight: 750; letter-spacing: -.025em; }
+h3 { font-size: 1rem; font-weight: 700; }
+p { margin: 0; }
+.lede { max-width: 70ch; margin-top: .625rem; color: var(--muted); }
+.eyebrow {
+  margin-bottom: .375rem;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 750;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.card {
+  min-width: 0;
+  padding: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.muted { color: var(--muted); }
+a { color: var(--accent); text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: .125em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button {
+  min-height: 2.75rem;
+  padding: .5rem .875rem;
+  border: 1px solid var(--control);
+  border-radius: .5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 .875rem/1.3 var(--sans);
+  cursor: pointer;
+}
+button:hover { background: var(--well); }
+button.primary, button[aria-pressed="true"], button[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--selection);
+  color: var(--accent);
+}
+code, kbd { font-family: var(--mono); font-size: .875em; overflow-wrap: anywhere; }
+kbd { padding: .125em .35em; border: 1px solid var(--line); border-radius: .25rem; background: var(--well); }
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+  gap: .625rem;
+  margin: 0;
+}
+.metric {
+  min-width: 0;
+  padding: .75rem .875rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.metric dt { color: var(--muted); font-size: .8125rem; font-weight: 650; }
+.metric dd {
+  margin: .125rem 0 0;
+  font-size: 1.125rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.scroll-region {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.scroll-region:focus-visible { outline-offset: 2px; }
+svg.diagram { display: block; width: 100%; height: auto; }
+.chart { margin: 0; }
+.chart figcaption { margin-bottom: .875rem; }
+.chart figcaption p { margin-top: .375rem; color: var(--muted); font-size: .875rem; }
+.plot { display: block; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); }
+.chart-label { fill: var(--ink); font: 650 14px var(--sans); }
+.chart-value { fill: var(--ink); font: 650 13px var(--sans); font-variant-numeric: tabular-nums; text-anchor: end; }
+.chart-tick { fill: var(--muted); font: 13px var(--sans); font-variant-numeric: tabular-nums; }
+.chart-label-short { display: none; }
+.chart-grid { stroke: var(--line); }
+.chart-bar { fill: var(--chart); }
+.chart-cache { fill: var(--success); }
+.legend { display: flex; gap: .5rem 1rem; flex-wrap: wrap; margin-top: .75rem; font-size: .875rem; }
+.legend span { display: inline-flex; align-items: center; gap: .375rem; }
+.swatch { width: .75rem; height: .75rem; border-radius: .2rem; background: var(--chart); }
+.swatch.cache { background: var(--success); }
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: .875rem 1.5rem;
+  padding: 0;
+  margin: 1rem 0 0;
+  list-style: none;
+}
+.guide-grid li { padding-top: .75rem; border-top: 1px solid var(--rule); color: var(--muted); }
+.guide-grid strong { display: block; margin-bottom: .25rem; color: var(--ink); }
+.page-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .625rem 1.5rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.page-footer p { color: var(--muted); font-size: .875rem; }
+.page-footer a { font-weight: 700; }
+@media (max-width: 48rem) {
+  .chart-label-long { display: none; }
+  .chart-label-short { display: inline; }
+  .chart-label, .chart-value, .chart-tick { font-size: 12px; }
+  .chart-tick.minor { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
+</style>
+<style>
+.explainer .shell { width: min(100%, 82rem); }
+.tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .875rem 1.25rem; }
+.tabs button[aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--accent); }
+.lesson-note { max-width: 76ch; margin-top: .625rem; }
+.run-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .875rem; margin-top: 1rem; }
+.run {
+  min-width: 0; padding: 1rem; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--well);
+}
+.run h3 { margin-bottom: .75rem; }
+.run .metric { padding: .5rem .625rem; }
+.run .metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.75rem), 1fr)); margin-bottom: 1rem; }
+.run .plot { background: var(--surface); }
+.chart-bar.selected { fill: var(--accent); }
+.run figcaption { color: var(--muted); font-size: .875rem; }
+.call-controls { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .875rem; }
+.call-controls button { padding-inline: .5rem; }
+.call-detail {
+  margin-top: .75rem; padding: .75rem; border: 1px solid var(--line);
+  border-radius: .5rem; background: var(--surface); font-size: .875rem;
+}
+.call-detail p + p { margin-top: .375rem; }
+.call-detail strong { color: var(--ink); }
+.record-note { margin-top: .875rem; font-size: .875rem; color: var(--muted); }
+.budget { margin-top: .875rem; display: grid; gap: .25rem; font-size: .875rem; }
+.budget strong { font-weight: 750; }
+.scout-diagram { max-width: 42rem; margin: 1rem auto; }
+.scout-diagram rect { fill: var(--well); stroke: var(--control); }
+.scout-diagram line { stroke: var(--control); stroke-width: 2; }
+.scout-diagram text { fill: var(--ink); font: 700 20px var(--sans); }
+.scout-diagram .connector-label { fill: var(--muted); font: 16px var(--sans); }
+.scout-context { margin-top: 1rem; }
+.scout-context ul { padding-left: 1.125rem; margin: .375rem 0 0; }
+.diagnosis-button { margin-top: .75rem; }
+@media (max-width: 49rem) { .run-pair { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 34rem) {
+  .tabs { display: grid; }
+  .tabs button { text-align: left; }
+}
+</style>
+</head>
+<body class="explainer">
+<header class="topbar">
+  <div class="shell"><span class="brand-mark" aria-hidden="true">↻</span> Agent Loop 101</div>
+</header>
+<main class="shell">
+  <header class="page-heading">
+    <p class="eyebrow">Explainer 2 of 2</p>
+    <h1>Optimizing Context and Turns</h1>
+    <p class="lede">Read two traces of the same task. Find the turn where the agent’s input grows and see how the second run flags the same orders with fewer calls.</p>
+  </header>
+
+  <section class="card" aria-labelledby="compare">
+    <h2 id="compare">What did each model call read?</h2>
+    <div class="tabs" role="tablist" aria-label="Worked examples">
+      <button type="button" role="tab" id="tab-orders" aria-controls="orders" aria-selected="true">Same task, two runs</button>
+      <button type="button" role="tab" id="tab-scout" aria-controls="scout" aria-selected="false" tabindex="-1">Advisor and scout</button>
+    </div>
+
+    <div id="orders" role="tabpanel" aria-labelledby="tab-orders" tabindex="0">
+      <h3>Lab 4 · Priority shipping</h3>
+      <p class="lesson-note">Check every delayed order for enterprise accounts, flag those strictly over $500 for priority shipping, and summarize what was flagged.</p>
+      <p class="lesson-note">Every bar shows how many input tokens one call read. <strong>Peak context</strong> is the largest single call. <strong>Total input</strong> adds the calls together. Select a call to see what the agent asked its tools to do and what the next call received.</p>
+      <div class="run-pair" id="runs"></div>
+      <p class="record-note">Recorded on December 2, 2026, with Fireworks Kimi K3P1 Pro, one run per strategy. Input includes uncached tokens, cache reads, and cache writes. Caching can reduce cost while cached tokens still occupy context.</p>
+    </div>
+
+    <div id="scout" role="tabpanel" aria-labelledby="tab-scout" tabindex="0" hidden>
+      <h3>Lesson 05 · Split the reading between two conversations</h3>
+      <p class="lesson-note">The learner asks which 300-level course uses Docker and has the lightest weekly workload. The advisor can delegate the reading to a scout through a tool called <code>course_scout</code>.</p>
+      <svg class="diagram scout-diagram" viewBox="0 0 520 120" role="img"
+           aria-label="The advisor hands a research question to a scout. The scout reads the syllabi in a separate conversation and returns a short result.">
+        <defs>
+          <marker id="scout-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0 1 L10 5 L0 9 Z" fill="var(--control)"/>
+          </marker>
+        </defs>
+        <rect x="5" y="26" width="130" height="67" rx="8"/>
+        <rect x="385" y="26" width="130" height="67" rx="8"/>
+        <text x="70" y="66" text-anchor="middle">Advisor</text>
+        <text x="450" y="66" text-anchor="middle">Scout</text>
+        <line x1="143" y1="47" x2="377" y2="47" marker-end="url(#scout-arrow)"/>
+        <line x1="377" y1="74" x2="143" y2="74" marker-end="url(#scout-arrow)"/>
+        <text x="260" y="37" text-anchor="middle" class="connector-label">Sends the question</text>
+        <text x="260" y="99" text-anchor="middle" class="connector-label">Returns a short result</text>
+      </svg>
+      <div class="run-pair scout-context">
+        <section class="run">
+          <h3>Advisor’s conversation</h3>
+          <ul>
+            <li>The learner’s question.</li>
+            <li>The advisor’s tool request to the scout.</li>
+            <li>The scout’s short result, which the advisor uses to answer.</li>
+          </ul>
+        </section>
+        <section class="run">
+          <h3>Scout’s conversation</h3>
+          <ul>
+            <li>The focused research question from the advisor.</li>
+            <li>Tool results containing full syllabi.</li>
+            <li>The short research result sent back to the advisor.</li>
+          </ul>
+        </section>
+      </div>
+      <p class="lesson-note">The scout’s calls and tokens still count toward the total cost. The advisor resends the short result instead of the syllabi. Run Lesson 05 with and without the scout and compare the input and cost for both agents.</p>
+      <p class="lesson-note"><code>uv run python lessons/05_two_kinds_of_tools.py 3</code><br><code>uv run python lessons/05_two_kinds_of_tools.py 3 --ablate</code></p>
+    </div>
+  </section>
+
+  <section class="card" id="diagnosis-section" aria-labelledby="diagnosis-title">
+    <h2 id="diagnosis-title">Which tool result would you change first?</h2>
+    <p class="lesson-note">Look at the raw trace. Find the first large jump in input. Which tool produced the results the previous call added to the conversation? How would you check that a smaller result still lets the agent flag the right orders?</p>
+    <button class="diagnosis-button" type="button" aria-controls="diagnosis" aria-expanded="false">Show one diagnosis</button>
+    <div id="diagnosis" hidden>
+      <p class="lesson-note">Call 2 requested 18 full order records. Python put those results in the conversation, so call 3 had to read them. Try removing fields the decision never uses, then rerun the same input. Check that the flagged orders still match and compare the context on the first call after the results.</p>
+    </div>
+    <p class="lesson-note muted">For more practice, Lesson 06 shows what a summary can lose. Lesson 07 repeats the same correctness checks across several runs.</p>
+  </section>
+
+  <footer class="page-footer">
+    <a href="01-the-agent-loop.html">← The Raw Agent Loop</a>
+    <p>Run <code>uv run python labs/04_optimize_the_loop/run.py 1 --baseline</code> and inspect the saved trace.</p>
+  </footer>
+</main>
+
+<template id="run-card">
+  <article class="run">
+    <h3 data-run-title></h3>
+    <dl class="metrics">
+      <div class="metric"><dt>Model calls</dt><dd data-calls></dd></div>
+      <div class="metric"><dt>Peak context</dt><dd data-peak></dd></div>
+      <div class="metric"><dt>Total input</dt><dd data-total></dd></div>
+    </dl>
+    <figure class="chart">
+      <figcaption>Input tokens per call · common scale</figcaption>
+      <svg class="plot" role="img" aria-label="Input tokens per call"></svg>
+    </figure>
+    <div class="call-controls" role="group"></div>
+    <div class="call-detail" aria-live="polite" aria-atomic="true"></div>
+    <div class="budget"></div>
+  </article>
+</template>
+
+<script>
+// Recorded Lab 4, Input 1 runs from December 2, 2026.
+// The billable categories below sum to the full input for each model call.
+const RUNS = {
+  "baseline": {
+    "name": "Raw backend calls",
+    "payloadCall": 2,
+    "payloadDetail": "Python appended 18 full order records to the conversation.",
+    "rows": [
+      {
+        "call": 1,
+        "uncached": 355,
+        "read": 0,
+        "written": 0,
+        "tools": "list_order_ids"
+      },
+      {
+        "call": 2,
+        "uncached": 629,
+        "read": 0,
+        "written": 0,
+        "tools": "get_order_raw ×18"
+      },
+      {
+        "call": 3,
+        "uncached": 17107,
+        "read": 628,
+        "written": 0,
+        "tools": "get_customer_raw ×6"
+      },
+      {
+        "call": 4,
+        "uncached": 3699,
+        "read": 17734,
+        "written": 0,
+        "tools": "flag_priority ×3"
+      },
+      {
+        "call": 5,
+        "uncached": 356,
+        "read": 21432,
+        "written": 0,
+        "tools": "—"
+      }
+    ]
+  },
+  "demo": {
+    "name": "Filtered and batched",
+    "payloadCall": 1,
+    "payloadDetail": "Python appended the filtered result for the three matching orders.",
+    "rows": [
+      {
+        "call": 1,
+        "uncached": 425,
+        "read": 0,
+        "written": 0,
+        "tools": "find_orders"
+      },
+      {
+        "call": 2,
+        "uncached": 945,
+        "read": 0,
+        "written": 0,
+        "tools": "flag_priority_batch"
+      },
+      {
+        "call": 3,
+        "uncached": 177,
+        "read": 944,
+        "written": 0,
+        "tools": "—"
+      }
+    ]
+  }
+};
+
+const number = value => value.toLocaleString("en-US");
+const contextSize = row => row.uncached + row.read + row.written;
+const chartMax = 24000;
+
+function plot(svg, run, selectedIndex) {
+  const axisY = 198;
+  const xStart = 17;
+  const barRange = 60;
+  svg.setAttribute("height", "230");
+  svg.setAttribute("aria-label", `${run.name}. ${run.rows.map(row => `Call ${row.call}, ${number(contextSize(row))} tokens`).join(". ")}.`);
+  const ticks = [0, 6000, 12000, 18000, chartMax].map((value, index) => {
+    const x = xStart + value / chartMax * barRange;
+    const tickClass = index % 2 ? "chart-tick minor" : "chart-tick";
+    return `<line class="chart-grid" x1="${x}%" x2="${x}%" y1="12" y2="${axisY}"/>
+      <text class="${tickClass}" x="${x}%" y="${axisY + 20}" text-anchor="middle">${number(value)}</text>`;
+  });
+  const bars = run.rows.map((row, index) => {
+    const y = 16 + index * 36;
+    const value = contextSize(row);
+    const width = value / chartMax * barRange;
+    const activeClass = index === selectedIndex ? " selected" : "";
+    return `<text class="chart-label" x="4%" y="${y + 15}">#${row.call}</text>
+      <rect class="chart-bar${activeClass}" x="${xStart}%" y="${y}" width="${width}%" height="20" rx="3"/>
+      <text class="chart-value" x="97%" y="${y + 15}">${number(value)}</text>`;
+  });
+  svg.innerHTML = ticks.join("") + bars.join("");
+}
+
+function renderRun(run, mode) {
+  const article = document.getElementById("run-card").content.firstElementChild.cloneNode(true);
+  const title = article.querySelector("[data-run-title]");
+  title.id = `run-${mode}`;
+  title.textContent = run.name;
+  article.setAttribute("aria-labelledby", title.id);
+  const values = run.rows.map(contextSize);
+  const total = values.reduce((sum, value) => sum + value, 0);
+  article.querySelector("[data-calls]").textContent = run.rows.length;
+  article.querySelector("[data-peak]").textContent = number(Math.max(...values));
+  article.querySelector("[data-total]").textContent = number(total);
+  const buttonGroup = article.querySelector(".call-controls");
+  buttonGroup.setAttribute("aria-label", `Inspect a call in ${run.name}`);
+  const detail = article.querySelector(".call-detail");
+  const svg = article.querySelector("svg");
+  const buttons = run.rows.map((row, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = `Call ${row.call}`;
+    button.addEventListener("click", () => select(index));
+    buttonGroup.append(button);
+    return button;
+  });
+
+  function select(index) {
+    const row = run.rows[index];
+    const next = run.rows[index + 1];
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+    plot(svg, run, index);
+    const activity = row.tools === "—"
+      ? "The model answered. Python ran no tools."
+      : `Requested <code>${row.tools}</code>.`;
+    const nextCall = next ? `Call ${next.call} then read ${number(contextSize(next))} input tokens.` : "";
+    const change = row.call === run.payloadCall ? run.payloadDetail : "";
+    detail.innerHTML = `<p><strong>Call ${row.call}</strong> · ${activity} ${change} ${nextCall}</p>
+      <p class="muted">${number(row.uncached)} uncached + ${number(row.read)} cache reads + ${number(row.written)} cache writes.</p>`;
+  }
+
+  const budget = article.querySelector(".budget");
+  budget.innerHTML = `<p><strong>Flagged-order check</strong> · Passed</p>
+    <p><strong>4-call limit</strong> · ${run.rows.length <= 4 ? "Met" : "Exceeded"}</p>
+    <p><strong>6,000-token limit</strong> · ${total <= 6000 ? "Met" : "Exceeded"}</p>`;
+  select(0);
+  return article;
+}
+
+const runs = document.getElementById("runs");
+for (const [mode, run] of Object.entries(RUNS)) runs.append(renderRun(run, mode));
+
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const tabList = document.querySelector('[role="tablist"]');
+const stackedTabs = window.matchMedia("(max-width: 34rem)");
+
+function selectTab(tab) {
+  for (const button of tabs) {
+    const selected = button === tab;
+    button.setAttribute("aria-selected", String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    document.getElementById(button.getAttribute("aria-controls")).hidden = !selected;
+  }
+  document.getElementById("diagnosis-section").hidden = tab.id !== "tab-orders";
+}
+
+function updateTabOrientation() {
+  tabList.setAttribute("aria-orientation", stackedTabs.matches ? "vertical" : "horizontal");
+}
+stackedTabs.addEventListener("change", updateTabOrientation);
+updateTabOrientation();
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => selectTab(tab));
+  tab.addEventListener("keydown", event => {
+    const previous = (index - 1 + tabs.length) % tabs.length;
+    const following = (index + 1) % tabs.length;
+    const target = {
+      ArrowLeft: previous, ArrowRight: following,
+      ArrowUp: stackedTabs.matches ? previous : undefined,
+      ArrowDown: stackedTabs.matches ? following : undefined,
+      Home: 0, End: tabs.length - 1
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    tabs[target].focus();
+    selectTab(tabs[target]);
+  });
+});
+
+const diagnosisButton = document.querySelector(".diagnosis-button");
+diagnosisButton.addEventListener("click", () => {
+  const diagnosis = document.getElementById("diagnosis");
+  diagnosis.hidden = !diagnosis.hidden;
+  diagnosisButton.setAttribute("aria-expanded", String(!diagnosis.hidden));
+  diagnosisButton.textContent = diagnosis.hidden ? "Show one diagnosis" : "Hide diagnosis";
+});
+</script>
+</body>
+</html>

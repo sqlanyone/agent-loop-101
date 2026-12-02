@@ -1,0 +1,66 @@
+[project]
+name = "agent-loop-101"
+version = "0.1.0"
+description = "Build an AI agent loop from scratch: raw Messages API, tools, sub-agents, context & turn optimization, and evals."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=1.13,<2",
+    "python-dotenv>=1.2,<2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+    "pyright==1.1.414",
+]
+
+[build-system]
+requires = ["uv_build>=0.10,<1"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = ">=0.13.7"
+exclude-newer = "1 week"
+
+# --- Lint and format ---------------------------------------------------------
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+# exercises/ex*.py and labs/*/agent.py are the learner's own work: lint the published copies in
+# exercises/.stubs/ instead, so `make check` never fails because a learner is mid-exercise.
+extend-exclude = ["_local", "docs", "exercises/ex*.py", "labs/*/agent.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# Allow unicode typography in prose comments and simple zip() in student exercises.
+ignore = ["RUF001", "RUF002", "RUF003", "RUF007"]
+
+[tool.ruff.lint.per-file-ignores]
+"exercises/.stubs/ex*.py" = ["F401", "E402"]
+"exercises/solutions/ex*.py" = ["E402"]
+"labs/*/run.py" = ["E402"]
+"labs/*/solution.py" = ["E402"]
+"labs/*/baseline.py" = ["E402"]
+
+# --- Types -------------------------------------------------------------------
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+include = ["src"]
+exclude = ["_local", ".venv"]
+
+# --- Tests -------------------------------------------------------------------
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "live: calls a real model API; needs FIREWORKS_API_KEY or ANTHROPIC_API_KEY in .env",
+    "release: pre-publish checks for maintainers; they fail once a learner edits an exercise",
+]
+addopts = "--import-mode=importlib -q -m 'not live and not release'"

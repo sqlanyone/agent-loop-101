@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Raw Agent Loop</title>
+<meta name="description" content="Follow a two-tool request through the agent loop and inspect the messages at each step.">
+<meta name="reading-order" content="1">
+<style id="artifact-style">
+:root {
+  color-scheme: light;
+  --canvas: #fafaf8;
+  --surface: #fff;
+  --ink: #17212f;
+  --muted: #475569;
+  --line: #cbd5e1;
+  --rule: #e2e8f0;
+  --well: #f3f4f3;
+  --accent: #1d4ed8;
+  --selection: #eaf0ff;
+  --control: #64748b;
+  --chart: #64748b;
+  --success: #17653a;
+  --danger: #9f2536;
+  --danger-soft: #fbeaec;
+  --radius: .625rem;
+  --inset: clamp(1rem, 2.6vw, 1.75rem);
+  --sans: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --canvas: #111827;
+    --surface: #1f2937;
+    --ink: #e6edf3;
+    --muted: #aab7c8;
+    --line: #475569;
+    --rule: #354154;
+    --well: #263140;
+    --accent: #93c5fd;
+    --selection: #253957;
+    --control: #94a3b8;
+    --chart: #94a3b8;
+    --success: #8fd9a8;
+    --danger: #ffadb6;
+    --danger-soft: #3b2129;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 1rem/1.6 var(--sans);
+}
+.shell {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar .shell {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-height: 3.5rem;
+  font-size: .9375rem;
+  font-weight: 750;
+  letter-spacing: -.02em;
+}
+.brand-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: .4rem;
+  background: var(--ink);
+  color: var(--canvas);
+  font: 700 .875rem/1 var(--mono);
+}
+main.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 2.5vw, 1.5rem);
+  padding-block: clamp(1.5rem, 4vw, 3rem) 3rem;
+}
+.page-heading { padding-bottom: .25rem; }
+h1, h2, h3 { margin: 0; line-height: 1.2; overflow-wrap: anywhere; }
+h1 { font-size: clamp(2rem, 1.25rem + 3vw, 3rem); font-weight: 800; letter-spacing: -.05em; }
+h2 { font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); font-weight: 750; letter-spacing: -.025em; }
+h3 { font-size: 1rem; font-weight: 700; }
+p { margin: 0; }
+.lede { max-width: 70ch; margin-top: .625rem; color: var(--muted); }
+.eyebrow {
+  margin-bottom: .375rem;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 750;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.card {
+  min-width: 0;
+  padding: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.muted { color: var(--muted); }
+a { color: var(--accent); text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: .125em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button {
+  min-height: 2.75rem;
+  padding: .5rem .875rem;
+  border: 1px solid var(--control);
+  border-radius: .5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 .875rem/1.3 var(--sans);
+  cursor: pointer;
+}
+button:hover { background: var(--well); }
+button.primary, button[aria-pressed="true"], button[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--selection);
+  color: var(--accent);
+}
+code, kbd { font-family: var(--mono); font-size: .875em; overflow-wrap: anywhere; }
+kbd { padding: .125em .35em; border: 1px solid var(--line); border-radius: .25rem; background: var(--well); }
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+  gap: .625rem;
+  margin: 0;
+}
+.metric {
+  min-width: 0;
+  padding: .75rem .875rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.metric dt { color: var(--muted); font-size: .8125rem; font-weight: 650; }
+.metric dd {
+  margin: .125rem 0 0;
+  font-size: 1.125rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.scroll-region {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.scroll-region:focus-visible { outline-offset: 2px; }
+svg.diagram { display: block; width: 100%; height: auto; }
+.chart { margin: 0; }
+.chart figcaption { margin-bottom: .875rem; }
+.chart figcaption p { margin-top: .375rem; color: var(--muted); font-size: .875rem; }
+.plot { display: block; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); }
+.chart-label { fill: var(--ink); font: 650 14px var(--sans); }
+.chart-value { fill: var(--ink); font: 650 13px var(--sans); font-variant-numeric: tabular-nums; text-anchor: end; }
+.chart-tick { fill: var(--muted); font: 13px var(--sans); font-variant-numeric: tabular-nums; }
+.chart-label-short { display: none; }
+.chart-grid { stroke: var(--line); }
+.chart-bar { fill: var(--chart); }
+.chart-cache { fill: var(--success); }
+.legend { display: flex; gap: .5rem 1rem; flex-wrap: wrap; margin-top: .75rem; font-size: .875rem; }
+.legend span { display: inline-flex; align-items: center; gap: .375rem; }
+.swatch { width: .75rem; height: .75rem; border-radius: .2rem; background: var(--chart); }
+.swatch.cache { background: var(--success); }
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: .875rem 1.5rem;
+  padding: 0;
+  margin: 1rem 0 0;
+  list-style: none;
+}
+.guide-grid li { padding-top: .75rem; border-top: 1px solid var(--rule); color: var(--muted); }
+.guide-grid strong { display: block; margin-bottom: .25rem; color: var(--ink); }
+.page-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .625rem 1.5rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.page-footer p { color: var(--muted); font-size: .875rem; }
+.page-footer a { font-weight: 700; }
+@media (max-width: 48rem) {
+  .chart-label-long { display: none; }
+  .chart-label-short { display: inline; }
+  .chart-label, .chart-value, .chart-tick { font-size: 12px; }
+  .chart-tick.minor { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
+</style>
+<style>
+.explainer .shell { width: min(100%, 82rem); }
+.player-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
+.keyboard-hint, .scroll-hint { color: var(--muted); font-size: .8125rem; }
+.scroll-hint { display: none; }
+.diagram-wrap { margin-block: 1rem; background: var(--well); }
+.diagram-wrap svg { min-width: 49rem; }
+.node rect { fill: var(--surface); stroke: var(--control); }
+.node text { fill: var(--ink); font: 700 15px var(--sans); }
+.node .sub { fill: var(--muted); font: 12px var(--mono); }
+.node.active rect { stroke: var(--accent); stroke-width: 3; fill: var(--selection); }
+.node.active text { fill: var(--accent); }
+.arrow { stroke: var(--control); stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+.arrow.active { stroke: var(--accent); stroke-width: 3; marker-end: url(#arrowhead-active); }
+.arrow-label { fill: var(--muted); font: 12px var(--mono); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.controls button { flex: 0 1 auto; }
+.controls button[aria-disabled="true"] {
+  border-color: var(--line); background: var(--well); color: var(--muted); cursor: default;
+}
+.step-progress {
+  display: flex; align-items: center; gap: .625rem; margin-inline-start: auto;
+  color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums;
+}
+progress { width: 4.25rem; height: .5rem; accent-color: var(--accent); }
+.caption-box {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem;
+  margin-top: 1rem; padding: var(--inset); border-left: 3px solid var(--accent); background: var(--well);
+}
+.caption-box h3 { margin-bottom: .375rem; }
+.stage-label { margin-bottom: .375rem; color: var(--muted); font-size: .8125rem; font-weight: 700; }
+.caption-box .transcript-heading { font-size: .9375rem; }
+.growth { margin: 0 0 1rem; }
+.growth figcaption { font-size: .9375rem; font-weight: 700; }
+.growth-steps {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem;
+  margin: .5rem 0 0; padding: 0; list-style: none;
+}
+.growth-stage {
+  display: grid; align-content: end; gap: .25rem; padding: .375rem .2rem;
+  border: 1px solid transparent; border-radius: .5rem; text-align: center;
+  color: var(--muted); font-size: .75rem; line-height: 1.3;
+}
+.growth-stage[aria-current="step"] { border-color: var(--accent); }
+.growth-stack {
+  display: flex; flex-direction: column-reverse; gap: .18rem;
+  min-height: 4.625rem; padding: 0 .125rem .25rem; border-bottom: 1px solid var(--line);
+}
+.growth-stack span {
+  padding: .125rem .0625rem; border: 1px solid var(--line); border-radius: .25rem;
+  background: var(--surface); color: var(--ink); font-size: .6875rem; line-height: 1.2;
+}
+.growth-stage[aria-current="step"] .growth-stack span:last-child {
+  border-color: var(--accent); background: var(--selection); color: var(--accent);
+}
+.growth-count { color: var(--ink); font-weight: 750; font-variant-numeric: tabular-nums; }
+.growth-label { min-height: 2.6em; }
+.growth-stage[data-reached="false"] :is(.growth-stack span, .growth-count) { visibility: hidden; }
+.growth-hint { color: var(--muted); font-size: .8125rem; }
+.inspector { margin-top: .875rem; }
+.payload {
+  margin: .75rem 0 0; padding: .75rem; max-height: 23rem; overflow: auto; white-space: pre-wrap;
+  overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: .5rem;
+  background: var(--surface); font: .8125rem/1.55 var(--mono);
+}
+.quiz { grid-column: 1 / -1; padding-top: 1rem; border-top: 1px solid var(--line); }
+.choice-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .625rem; }
+.quiz-feedback { color: var(--muted); }
+.error-example { margin-top: .875rem; }
+.error-example .guide-grid { margin-top: .25rem; }
+.protocol-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 54rem) { .caption-box { grid-template-columns: minmax(0, 1fr); } }
+.caption-box p { margin-top: .375rem; max-width: 74ch; }
+.lesson-note { max-width: 74ch; margin-top: .625rem; }
+.messages { display: grid; gap: .375rem; padding: 0; margin: .875rem 0 0; list-style: none; }
+.msg {
+  display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: .5rem;
+  padding: .5rem .625rem; border: 1px solid var(--rule); border-radius: .375rem;
+  background: var(--surface); font: .8125rem/1.55 var(--mono); overflow-wrap: anywhere;
+}
+.msg .role { font-weight: 700; }
+@media (max-width: 56rem) { .scroll-hint { display: block; } }
+@media (max-width: 38rem) {
+  .keyboard-hint { display: none; }
+  .controls { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .step-progress { grid-column: 1 / -1; width: 100%; margin: .125rem 0 0; }
+  .msg { grid-template-columns: 1fr; gap: .125rem; }
+  .protocol-rules { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body class="explainer">
+<header class="topbar">
+  <div class="shell"><span class="brand-mark" aria-hidden="true">↻</span> Agent Loop 101</div>
+</header>
+<main class="shell">
+  <header class="page-heading">
+    <p class="eyebrow">Explainer 1 of 2</p>
+    <h1>The Raw Agent Loop</h1>
+    <p class="lede">Follow a course-advising request through two model calls. At each station, inspect what the model sees and what your Python code adds to the conversation.</p>
+  </header>
+
+  <section class="card" aria-labelledby="walkthrough">
+    <div class="player-head">
+      <h2 id="walkthrough">Follow the loop</h2>
+      <p class="keyboard-hint">Step with <kbd>←</kbd> <kbd>→</kbd></p>
+      <p class="scroll-hint">Scroll the route to see every station.</p>
+    </div>
+    <div class="scroll-region diagram-wrap" id="loop-map" role="region" aria-label="Agent loop diagram" tabindex="0">
+    <svg class="diagram" viewBox="0 0 880 264" role="img" aria-label="User input leads to a model call. The stop reason leads to a final reply or to tool execution and another model call.">
+      <defs>
+        <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--control)" />
+        </marker>
+        <marker id="arrowhead-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+
+      <path id="a1" class="arrow" d="M 170 70 H 215" />
+      <path id="a2" class="arrow" d="M 390 70 H 435" />
+      <path id="a3" class="arrow" d="M 620 70 H 675" />
+      <path id="a4" class="arrow" d="M 530 108 V 160" />
+      <path id="a5" class="arrow" d="M 440 200 H 321 Q 305 200 305 184 V 113" />
+      <text x="647" y="58" class="arrow-label" text-anchor="middle">stop</text>
+      <text x="541" y="140" class="arrow-label">tool_use</text>
+      <text x="345" y="222" class="arrow-label" text-anchor="middle">resend messages</text>
+
+      <!-- Nodes -->
+      <g id="n-user" class="node active">
+        <rect x="20" y="32" width="150" height="76" rx="10" />
+        <text x="95" y="64" text-anchor="middle">1. User input</text>
+        <text x="95" y="84" text-anchor="middle" class="sub">messages = [user]</text>
+      </g>
+
+      <g id="n-model" class="node">
+        <rect x="220" y="32" width="170" height="76" rx="10" />
+        <text x="305" y="64" text-anchor="middle">2. Call the model</text>
+        <text x="305" y="84" text-anchor="middle" class="sub">system, tools, history</text>
+      </g>
+
+      <g id="n-stop" class="node">
+        <rect x="440" y="32" width="180" height="76" rx="10" />
+        <text x="530" y="64" text-anchor="middle">3. Check stop_reason</text>
+        <text x="530" y="84" text-anchor="middle" class="sub">tool_use / end_turn</text>
+      </g>
+
+      <g id="n-done" class="node">
+        <rect x="680" y="32" width="180" height="76" rx="10" />
+        <text x="770" y="64" text-anchor="middle">Done</text>
+        <text x="770" y="84" text-anchor="middle" class="sub">end_turn</text>
+      </g>
+
+      <g id="n-tools" class="node">
+        <rect x="440" y="165" width="220" height="70" rx="10" />
+        <text x="550" y="195" text-anchor="middle">4. Run requested tools</text>
+        <text x="550" y="215" text-anchor="middle" class="sub">append one results message</text>
+      </g>
+    </svg>
+    </div>
+    <div class="controls" role="group" aria-label="Playback controls">
+      <button id="btn-prev" type="button" aria-disabled="true">Previous</button>
+      <button id="btn-next" class="primary" type="button">Next step</button>
+      <button id="btn-play" type="button">Play</button>
+      <button id="btn-reset" type="button">Reset</button>
+      <div class="step-progress">
+        <span id="counter">Step 1 of 6</span>
+        <progress id="progress" max="6" value="1" aria-label="Walkthrough progress"></progress>
+      </div>
+    </div>
+    <div class="caption-box">
+      <div>
+        <div aria-live="polite" aria-atomic="true">
+          <p class="stage-label" id="step-phase">Before call 1</p>
+          <h3 id="step-title">Start the transcript</h3>
+          <p id="step-body">Python starts the transcript with the learner’s request.</p>
+        </div>
+        <div class="inspector">
+          <button type="button" id="payload-button" aria-expanded="false" aria-controls="payload">Show the messages list</button>
+          <pre id="payload" class="payload" aria-label="Example JSON" tabindex="0" hidden></pre>
+        </div>
+      </div>
+      <div>
+        <figure class="growth" aria-labelledby="growth-title">
+          <figcaption id="growth-title">How the messages list grows</figcaption>
+          <p class="growth-hint">Read each stack from the bottom. New messages go on top.</p>
+          <ol class="growth-steps" aria-label="Message count at each checkpoint">
+            <li class="growth-stage" data-size="1" aria-current="step">
+              <div class="growth-stack" aria-hidden="true"><span>Question</span></div>
+              <span class="growth-count">1 message</span>
+              <span class="growth-label">Send call 1</span>
+            </li>
+            <li class="growth-stage" data-size="2" data-reached="false">
+              <div class="growth-stack" aria-hidden="true"><span>Question</span><span>Tool calls</span></div>
+              <span class="growth-count">2 messages</span>
+              <span class="growth-label">Save reply</span>
+            </li>
+            <li class="growth-stage" data-size="3" data-reached="false">
+              <div class="growth-stack" aria-hidden="true"><span>Question</span><span>Tool calls</span><span>Results</span></div>
+              <span class="growth-count">3 messages</span>
+              <span class="growth-label">Send call 2</span>
+            </li>
+            <li class="growth-stage" data-size="4" data-reached="false">
+              <div class="growth-stack" aria-hidden="true">
+                <span>Question</span><span>Tool calls</span><span>Results</span><span>Answer</span>
+              </div>
+              <span class="growth-count">4 messages</span>
+              <span class="growth-label">Final reply</span>
+            </li>
+          </ol>
+        </figure>
+        <h3 class="transcript-heading" id="msg-heading">Transcript so far</h3>
+        <ul class="messages" id="msg-list" aria-labelledby="msg-heading"></ul>
+      </div>
+      <section class="quiz" id="quiz" aria-labelledby="quiz-title" hidden>
+        <h3 id="quiz-title">How many new messages should Python append for the two tool results?</h3>
+        <div class="choice-row">
+          <button type="button" data-answer="one" aria-pressed="false">One user message</button>
+          <button type="button" data-answer="two" aria-pressed="false">Two user messages</button>
+        </div>
+        <p class="quiz-feedback" id="quiz-feedback" role="status"></p>
+      </section>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>The four rules that prevent bugs</h2>
+    <ol class="guide-grid protocol-rules">
+      <li>
+        <strong>1. Assistant before tool_result</strong>
+        Append the assistant reply (with its <code>tool_use</code> blocks) before appending tool results, or the API returns HTTP 400.
+      </li>
+      <li>
+        <strong>2. Every tool_use id gets one result</strong>
+        Match each <code>tool_result.tool_use_id</code> to a <code>tool_use.id</code> from the immediately preceding assistant turn.
+      </li>
+      <li>
+        <strong>3. All results in ONE user message</strong>
+        Even when the model requests 3 tools at once, send all 3 results inside one <code>role: "user"</code> content list.
+      </li>
+      <li>
+        <strong>4. Check stop_reason before saving</strong>
+        Only <code>end_turn</code> means done. On <code>max_tokens</code> or <code>refusal</code>, stop and do not save a half-written <code>tool_use</code>.
+      </li>
+    </ol>
+  </section>
+
+  <section class="card" aria-labelledby="errors-title">
+    <h2 id="errors-title">What if the run goes wrong?</h2>
+    <p class="lesson-note">A tool can fail after the model has made a valid request. The model can also stop before it finishes making that request. Those two cases need different responses.</p>
+    <button class="error-example" type="button" id="error-button" aria-expanded="false" aria-controls="error-example">Explore two failure cases</button>
+    <div class="error-example" id="error-example" hidden>
+      <ul class="guide-grid">
+        <li>
+          <strong>Python can’t find a course</strong>
+          The assistant requests <code>get_course("CSC 999")</code> with ID <code>tu_3</code>. Python catches the error and sends one result with that ID and <code>is_error: true</code>. The model can use that result to explain what happened.
+          <pre class="payload">{
+  "role": "user",
+  "content": [{
+    "type": "tool_result",
+    "tool_use_id": "tu_3",
+    "content": "KeyError: \"no course 'CSC 999' in the Gotham College (fictional) catalog. Codes look like 'CSC 211' or 'MTH 241'; use search_courses to find a course by name.\"",
+    "is_error": true
+  }]
+}</pre>
+        </li>
+        <li>
+          <strong>The model runs out of output tokens</strong>
+          A reply marked <code>max_tokens</code> may contain an unfinished tool request. Stop and report the reason. Leave the transcript at the last complete turn so the next request has no dangling tool call.
+          <pre class="payload">{
+  "role": "assistant",
+  "stop_reason": "max_tokens",
+  "content": [{
+    "type": "tool_use",
+    "id": "tu_3",
+    "name": "get_course",
+    "input": {}
+  }]
+}</pre>
+        </li>
+      </ul>
+      <p class="lesson-note">Lesson 04 also stops after 10 model calls. If it reaches that limit, the run is unfinished even if every tool result arrived.</p>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    <p>Run <code>uv run python lessons/04_the_loop.py</code>. Count the model calls and find the first tool result. Then try Exercise 02.</p>
+    <a href="02-context-and-turns.html">Optimizing Context and Turns →</a>
+  </footer>
+</main>
+
+<script>
+const PREREQUISITE = {
+  "course": "CSC 311",
+  "eligible": false,
+  "missing": [
+    "CSC 211"
+  ]
+};
+const COURSE = {
+  "code": "CSC 211",
+  "catalog": "Gotham College (fictional)",
+  "title": "Data Structures",
+  "credits": 4,
+  "prereqs": [
+    "CSC 111"
+  ],
+  "description": "Lists, stacks, queues, trees, hash tables, graphs; Big-O analysis.",
+  "sections": [
+    {
+      "id": "CSC 211-01",
+      "days": "MW",
+      "start": "10:00",
+      "end": "11:40",
+      "instructor": "Okafor",
+      "seats": 0
+    },
+    {
+      "id": "CSC 211-02",
+      "days": "TTh",
+      "start": "14:00",
+      "end": "15:40",
+      "instructor": "Patel",
+      "seats": 9
+    }
+  ]
+};
+const TOOLS = [
+  {
+    "name": "check_prerequisites",
+    "description": "Check whether a student who completed `completed` is eligible for `course_code`.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "course_code": {
+          "type": "string"
+        },
+        "completed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "course_code",
+        "completed"
+      ]
+    }
+  },
+  {
+    "name": "get_course",
+    "description": "Details and sections for one course code like 'CSC 211'. Errors if unknown.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Course code like 'CSC 211'."
+        }
+      },
+      "required": [
+        "code"
+      ]
+    }
+  }
+];
+
+const user = {
+  role: "user",
+  content: "I finished CSC 111 and MTH 231. Can I take CSC 311? Which section of CSC 211 still has seats?"
+};
+const requested = {
+  role: "assistant",
+  content: [
+    {type: "tool_use", id: "tu_1", name: "check_prerequisites", input: {course_code: "CSC 311", completed: ["CSC 111", "MTH 231"]}},
+    {type: "tool_use", id: "tu_2", name: "get_course", input: {code: "CSC 211"}}
+  ]
+};
+const results = {
+  role: "user",
+  content: [
+    {type: "tool_result", tool_use_id: "tu_1", content: JSON.stringify(PREREQUISITE)},
+    {type: "tool_result", tool_use_id: "tu_2", content: JSON.stringify(COURSE)}
+  ]
+};
+const finalReply = {
+  role: "assistant",
+  content: [{type: "text", text: "You still need CSC 211 before CSC 311. CSC 211-02 has 9 open seats and meets Tuesday and Thursday at 14:00."}]
+};
+
+function request(messages) {
+  return {
+    model: "example-model",
+    max_tokens: 4096,
+    system: "You are a course advisor. Use the catalog tools for course facts.",
+    tools: TOOLS,
+    messages
+  };
+}
+
+const transcript = [
+  ["Human · user", user.content],
+  ["Model · assistant", "Requests check_prerequisites (tu_1) and get_course (tu_2)."],
+  ["Python · user", "Returns two results. tu_1 identifies the missing prerequisite. tu_2 identifies the section with open seats."],
+  ["Model · assistant", finalReply.content[0].text]
+];
+const STEPS = [
+  {
+    node: "n-user", arrow: null, phase: "Before call 1", count: 1,
+    title: "Start the transcript",
+    body: "Python creates a list with one user message. The Messages API keeps no conversation for you. This walkthrough uses an illustrative model reply and results from the fictional catalog.",
+    inspect: "the messages list", payload: [user]
+  },
+  {
+    node: "n-model", arrow: "a1", phase: "Call 1 · request", count: 1,
+    title: "Send instructions, tools, and history",
+    body: "Python sends the full messages list, separate from the system instructions and the definitions for both tools. The definitions tell the model what it can ask your code to run.",
+    inspect: "request 1", payload: request([user])
+  },
+  {
+    node: "n-stop", arrow: "a2", phase: "Call 1 · reply", count: 2,
+    title: "Read the two tool requests",
+    body: "The stop reason is tool_use. The model asks for both functions in a single assistant reply. Python appends that reply as it arrived, including both request IDs.",
+    inspect: "reply 1", payload: {...requested, stop_reason: "tool_use"}, predict: true
+  },
+  {
+    node: "n-tools", arrow: "a4", phase: "Between calls · Python runs tools", count: 3,
+    title: "Append one message with both results",
+    body: "Python runs both functions, then puts their results in one new user message. Each result has a tool_use_id that matches one request. Here the user role carries data from Python.",
+    inspect: "the results message", payload: results
+  },
+  {
+    node: "n-model", arrow: "a5", phase: "Call 2 · request", count: 3,
+    title: "Send all three messages",
+    body: "Python resends the original question, the assistant’s two tool requests, and the one user message containing both results. The system instructions and tool definitions travel with them again.",
+    inspect: "request 2", payload: request([user, requested, results])
+  },
+  {
+    node: "n-done", arrow: "a3", phase: "Call 2 · reply", count: 4,
+    title: "Return the final answer",
+    body: "The model replies with text and the stop reason end_turn. Python can append the final assistant reply and return it to the learner.",
+    inspect: "reply 2", payload: {...finalReply, stop_reason: "end_turn"}
+  }
+];
+
+let idx = 0;
+let timer = null;
+const lastStep = STEPS.length - 1;
+const previousButton = document.getElementById("btn-prev");
+const nextButton = document.getElementById("btn-next");
+const playButton = document.getElementById("btn-play");
+const payloadButton = document.getElementById("payload-button");
+const payload = document.getElementById("payload");
+const quiz = document.getElementById("quiz");
+const quizFeedback = document.getElementById("quiz-feedback");
+const growthStages = document.querySelectorAll(".growth-stage");
+
+function showPayload(visible) {
+  payload.hidden = !visible;
+  payloadButton.setAttribute("aria-expanded", String(visible));
+  payloadButton.textContent = `${visible ? "Hide" : "Show"} ${STEPS[idx].inspect}`;
+}
+
+payloadButton.addEventListener("click", () => {
+  if (timer !== null) {
+    stopPlay();
+    render();
+  }
+  showPayload(payload.hidden);
+});
+quiz.querySelectorAll("button").forEach(button => {
+  button.addEventListener("click", () => {
+    quiz.querySelectorAll("button").forEach(choice => choice.setAttribute("aria-pressed", String(choice === button)));
+    quizFeedback.textContent = button.dataset.answer === "one"
+      ? "Yes. One user message holds both result blocks. The IDs connect each block to its request."
+      : "The two results belong in a single user message. Each result gets its own block and matching request ID.";
+  });
+});
+
+document.getElementById("error-button").addEventListener("click", event => {
+  const panel = document.getElementById("error-example");
+  panel.hidden = !panel.hidden;
+  event.currentTarget.setAttribute("aria-expanded", String(!panel.hidden));
+});
+
+function render() {
+  const s = STEPS[idx];
+  previousButton.setAttribute("aria-disabled", String(idx === 0));
+  nextButton.setAttribute("aria-disabled", String(idx === lastStep));
+  playButton.textContent = timer !== null ? "Pause" : idx === lastStep ? "Replay" : "Play";
+  document.querySelectorAll(".node").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".arrow").forEach(el => el.classList.remove("active"));
+  const node = document.getElementById(s.node);
+  node.classList.add("active");
+  if (s.arrow) document.getElementById(s.arrow).classList.add("active");
+  const map = document.getElementById("loop-map");
+  if (map.scrollWidth > map.clientWidth) {
+    const station = node.getBoundingClientRect();
+    const viewport = map.getBoundingClientRect();
+    if (station.left < viewport.left || station.right > viewport.right) {
+      map.scrollLeft += station.left + (station.width - viewport.width) / 2 - viewport.left;
+    }
+  }
+  document.getElementById("counter").textContent = `Step ${idx + 1} of ${STEPS.length}`;
+  document.getElementById("progress").value = idx + 1;
+  document.getElementById("step-phase").textContent = s.phase;
+  document.getElementById("step-title").textContent = s.title;
+  document.getElementById("step-body").textContent = s.body;
+  document.getElementById("msg-heading").textContent = `Transcript so far · ${s.count} ${s.count === 1 ? "message" : "messages"}`;
+  payload.textContent = JSON.stringify(s.payload, null, 2);
+  showPayload(!payload.hidden);
+  quiz.hidden = !s.predict;
+  for (const stage of growthStages) {
+    const count = Number(stage.dataset.size);
+    stage.dataset.reached = String(count <= s.count);
+    stage.setAttribute("aria-current", count === s.count ? "step" : "false");
+  }
+  const list = document.getElementById("msg-list");
+  list.replaceChildren(...transcript.slice(0, s.count).map(([speaker, message]) => {
+    const item = document.createElement("li");
+    const role = document.createElement("span");
+    item.className = "msg";
+    role.className = "role";
+    role.textContent = speaker;
+    item.append(role, document.createTextNode(message));
+    return item;
+  }));
+}
+
+function stopPlay() {
+  clearInterval(timer);
+  timer = null;
+}
+
+function navigate(step) {
+  if (step < 0 || step > lastStep) return;
+  stopPlay();
+  if (idx !== step) payload.hidden = true;
+  idx = step;
+  render();
+}
+
+nextButton.addEventListener("click", () => navigate(idx + 1));
+previousButton.addEventListener("click", () => navigate(idx - 1));
+document.getElementById("btn-reset").addEventListener("click", () => {
+  payload.hidden = true;
+  quizFeedback.textContent = "";
+  quiz.querySelectorAll("button").forEach(button => button.setAttribute("aria-pressed", "false"));
+  navigate(0);
+});
+playButton.addEventListener("click", () => {
+  if (timer !== null) {
+    navigate(idx);
+    return;
+  }
+  if (idx === lastStep) {
+    idx = 0;
+    payload.hidden = true;
+  }
+  timer = setInterval(() => {
+    idx += 1;
+    payload.hidden = true;
+    if (idx === lastStep) stopPlay();
+    render();
+  }, 4000);
+  render();
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target instanceof Element && e.target.closest("#loop-map, pre, #quiz")) return;
+  e.preventDefault();
+  const direction = e.key === "ArrowRight" ? 1 : -1;
+  navigate(idx + direction);
+});
+render();
+</script>
+</body>
+</html>
