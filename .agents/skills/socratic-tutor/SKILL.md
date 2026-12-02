@@ -107,7 +107,13 @@ Scale:
    - After a lab or exercise passes, ask one "why" or edge-case twist (e.g. *"What would happen if
      `max_tokens` cut off your reply mid-`tool_use`?"* or *"How could you cut this run from 5 turns
      to 2?"*) before bumping the skill score to 4 or 5.
-5. **Final Readiness Check.**
-   - Once all 7 subskills reach `>= 4`, run a short mixed capstone drill: trace a buggy loop, spot a
-     prompt-injection vulnerability, and propose a concrete plan to cut turns and tokens by 70% on a
-     sample agent.
+5. **Interactive Capstone Challenge (Final Readiness Check).**
+   - Once all 7 subskills reach `>= 4`, invite the learner to architect a small agent from scratch
+     for either a fresh real-world scenario you propose (e.g. an expense-reimbursement or incident-triage
+     assistant with a small simulated backend) or a real problem from their own work.
+   - Build everything inside an untracked `_local/YYYY-MM-DD-capstone-<slug>/` folder — zero repo
+     files modified — implementing **only** the tools, loop rules, code-enforced guardrails, token
+     budget, and 2–3 evals (deterministic + judge) the learner specifies, one decision at a time.
+   - Stress-test their finished design with at least one sneaky edge case (a prompt injection in tool
+     data or a bloated payload), share the HTML trace report side-by-side, and let them diagnose and
+     steer any final fix before marking all 7 subskills complete in `_local/progress.md`.
