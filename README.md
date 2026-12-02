@@ -30,14 +30,14 @@ prefer editing Python files by hand, that works seamlessly too.)
 
 ### The 2-hour core path (with or without an agent)
 
-1. **Explainer 1 (2 min, no API key needed):** Open [`docs/explainers/01-the-agent-loop.html`](docs/explainers/01-the-agent-loop.html)
-   via `make explain` (or GitHub Pages once enabled — see `docs/index.html`) to step through a real
-   two-tool turn before reading any code.
+1. **Explainer 1 (2 min, no API key needed):** Open [**The Raw Agent Loop**](https://sqlanyone.github.io/agent-loop-101/explainers/01-the-agent-loop.html)
+   (live in your browser, or offline via `make explain`) to step through a real two-tool turn before
+   reading any code.
 2. **Lessons 01–04 (15 min):** One raw call, stateless resending, one manual tool trip, and the
    canonical 20-line loop.
 3. **Drill `ex02_the_loop.py` (20 min):** Write the agent loop from a blank stub until it passes
    cleanly (reset with `./exercises/reset.sh ex02` and try to beat 10 minutes).
-4. **Explainer 2 + Lesson 05 (15 min):** Open [`docs/explainers/02-context-and-turns.html`](docs/explainers/02-context-and-turns.html),
+4. **Explainer 2 + Lesson 05 (15 min):** Open [**Optimizing Context and Turns**](https://sqlanyone.github.io/agent-loop-101/explainers/02-context-and-turns.html),
    then run Lesson 05 with `--ablate` to compare sub-agent isolation side-by-side in `_local/reports/`.
 5. **Build a lab (45–60 min):** Start with **Lab 1** (ticket triage + prompt injection). For **Lab 4**
    (turn & context optimization), work through Lessons 06–07 and `ex03` first.
@@ -159,9 +159,9 @@ The four protocol rules:
 - `04_optimize_the_loop/` — **Beat strict turn & token budgets** (`<= 4 turns`, `<= 6,000 input tokens`) via coarse-grained tools, payload pruning, and batching
 
 ### Docs & Visualizers (`docs/`)
-- [`docs/index.html`](docs/index.html) — GitHub Pages landing page for the interactive explainers (note: clicking `.html` files directly on GitHub.com shows raw source; enable GitHub Pages on `/docs` or run `make explain` locally)
-- [`docs/explainers/01-the-agent-loop.html`](docs/explainers/01-the-agent-loop.html) — Interactive loop step player
-- [`docs/explainers/02-context-and-turns.html`](docs/explainers/02-context-and-turns.html) — Context & turn optimization comparator
+- [**Interactive Explainers Home**](https://sqlanyone.github.io/agent-loop-101/) — Live browser landing page (`docs/index.html`; also works 100% offline via `make explain`)
+- [**Explainer 1: The Raw Agent Loop**](https://sqlanyone.github.io/agent-loop-101/explainers/01-the-agent-loop.html) — Interactive loop step player (`docs/explainers/01-the-agent-loop.html`)
+- [**Explainer 2: Optimizing Context and Turns**](https://sqlanyone.github.io/agent-loop-101/explainers/02-context-and-turns.html) — Context & turn optimization comparator (`docs/explainers/02-context-and-turns.html`)
 - [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — Plain-English glossary
 - [`docs/PATTERNS_AND_SOURCES.md`](docs/PATTERNS_AND_SOURCES.md) — Production patterns, trade-offs & verified primary sources
 
