@@ -10,10 +10,12 @@ Anthropic-compatible Messages API) **or** **Anthropic** (Claude) — using the e
 
 ## Start here (recommended): learn side-by-side with a coding agent
 
-This repo is built for an **agentic, side-by-side learning workflow**. You don't need to memorize
-shell commands — your coding agent runs setup, lessons, labs, and the local HTML trace viewer while
-keeping a strict Socratic guardrail (`AGENTS.md` + `.agents/skills/socratic-tutor/SKILL.md`) so it
-**never spoils your exercise or lab solutions**.
+This repo is built for an **agentic, two-pane learning workflow (Chat + Browser)** — no manual
+command wrangling or boilerplate typing required. **You are the architect; the coding agent is your
+hands:** it runs setup, lessons, labs, and edits files strictly to implement the design decisions
+you specify in chat, while keeping a Socratic guardrail (`AGENTS.md` +
+`.agents/skills/socratic-tutor/SKILL.md`) so it **never auto-solves or spoils solutions**. (If you
+prefer editing Python files by hand, that works seamlessly too.)
 
 1. **Clone the repo and open the folder in your coding agent** (Antigravity, Claude Code, Codex,
    Cursor, etc.) — no `.env` file or terminal commands needed yet.
@@ -21,9 +23,10 @@ keeping a strict Socratic guardrail (`AGENTS.md` + `.agents/skills/socratic-tuto
    > *"Start me on agent-loop-101"*
 3. **Learn side-by-side:** your agent starts with the offline interactive explainer (no API key
    required) and runs a quick 3-question diagnostic. When you reach Lesson 01, enter your API key
-   directly in your local `.env` file and keep it out of chat. Your agent handles Python setup,
-   runs lessons and labs, and shares HTML trace links via `http://127.0.0.1:8765` or direct
-   offline `.html` files if localhost is restricted. It tracks your progress in `_local/progress.md`.
+   directly in your local `.env` file and keep it out of chat. From there, your agent pastes key
+   code snippets and raw output right in chat, implements your exercise/lab designs faithfully so
+   you can debug real transcripts and HTML trace charts (`http://127.0.0.1:8765`, or direct offline
+   `.html` files if localhost is restricted), and tracks your progress in `_local/progress.md`.
 
 ### The 2-hour core path (with or without an agent)
 
