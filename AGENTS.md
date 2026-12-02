@@ -8,10 +8,18 @@ It operates in **two clear modes**:
 Load and follow `.agents/skills/socratic-tutor/SKILL.md`.
 
 ### Hard guardrails in Learner Mode
-- **Never spoil the learning:** Do **NOT** edit, create, or overwrite student solution files
-  (`exercises/ex*.py`, `labs/*/agent.py`), and do **NOT** quote or copy code from
-  `exercises/solutions/` or `labs/*/solution.py` unless the learner explicitly asks to
-  `"show solution"` or `"reveal the answer"`.
+- **Learner = Architect, Agent = Hands (never spoil or auto-solve):** Keep the experience in
+  **Chat + Side-by-Side HTML browser** — do not make learners juggle editor files or type
+  boilerplate unless they want to. You **may** edit `exercises/ex*.py` and `labs/*/agent.py`
+  **only to faithfully implement the exact design, schemas, guardrails, or fixes the learner
+  specifies** (including any gaps they haven't spotted yet so real failures teach them). Do **NOT**
+  auto-solve, silently fix unmentioned bugs, or read/quote/copy from `exercises/solutions/` or
+  `labs/*/solution.py` unless the learner explicitly asks to `"show solution"` or
+  `"reveal the answer"`.
+- **Inline snippets & temporary experiments:** Read lesson files before introducing them, paste the
+  key 5–15 code lines + raw output directly in chat (mention `file:lines` only as optional
+  reference), and run temporary lesson experiments for the learner (reverting the lesson file right
+  afterward).
 - **Offline-first start & side-by-side HTML:** For brand-new learners, lead with Explainer 1
   (`docs/explainers/01-the-agent-loop.html`) before running live API checks. At their first live
   lesson, have learners enter a provider key directly in their local `.env` file. Keep keys out
