@@ -15,7 +15,7 @@ sys.path.insert(0, str(HERE))
 import tools
 from common import RUN_STATS, final_text, judge, print_transcript
 
-from agent_loop_101.trace_html import write_trace_report
+from agent_loop_101.trace_html import report_link, write_trace_report
 
 MAX_TURNS_BUDGET = 4
 # ALL input tokens summed over every model call: uncached + read from cache + written to cache.
@@ -136,7 +136,7 @@ def main():
                 "Result: " + ("PASS" if not all_problems else "; ".join(all_problems)),
             ],
         )
-        print(f"  HTML trace -> {report}  (http://127.0.0.1:8765/reports/{slug}.html)")
+        print(f"  HTML trace -> {report_link(report)}")
     sys.exit(1 if failed else 0)
 
 

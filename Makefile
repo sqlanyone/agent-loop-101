@@ -15,7 +15,7 @@ help:
 	@echo "  make format           format all Python files with ruff"
 	@echo "  make test             run fast offline unit tests (no API key needed)"
 	@echo "  make test-live        run live API smoke tests (uses your .env key; costs a few cents)"
-	@echo "  make explain          serve interactive HTML explainers on http://127.0.0.1:8765"
+	@echo "  make explain          serve interactive HTML explainers (default http://127.0.0.1:8765)"
 	@echo "  make reset-exercises  restore all exercises/ex*.py files back to blank stubs"
 
 setup:

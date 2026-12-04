@@ -10,7 +10,7 @@ sys.path.insert(0, str(HERE))
 import tools
 from common import RUN_STATS, final_text, print_transcript
 
-from agent_loop_101.trace_html import write_trace_report
+from agent_loop_101.trace_html import report_link, write_trace_report
 
 INPUTS = [
     "Organise /Downloads: put files into /Downloads/Images, /Downloads/Documents, "
@@ -90,7 +90,7 @@ def main():
             user_input,
             list(RUN_STATS.records),
         )
-        print(f"  HTML trace -> {report}  (http://127.0.0.1:8765/reports/{slug}.html)")
+        print(f"  HTML trace -> {report_link(report)}")
     sys.exit(1 if failed else 0)
 
 

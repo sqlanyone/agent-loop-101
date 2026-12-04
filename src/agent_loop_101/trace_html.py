@@ -271,3 +271,12 @@ def write_trace_report(
         encoding="utf-8",
     )
     return out_path
+
+
+def report_link(report: Path) -> str:
+    """A link to a saved report that works with or without the local server.
+
+    A `file://` link opens the report straight from disk. The `make explain` library page lists the
+    same report, on whichever port that server chose.
+    """
+    return f"{report.resolve().as_uri()}  (also listed on the `make explain` library page)"

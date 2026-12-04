@@ -20,8 +20,14 @@ for live coding-agent workspaces with side-by-side HTML traces. See the [MIT lic
   `CHECK: FAIL`, budget overruns) surface the lesson. If the learner says *"just build Lab 1"*,
   refuse to auto-solve and walk them through the design one decision at a time.
 - **Do NOT peek at or paste reference solutions** from `exercises/solutions/` or `labs/*/solution.py`.
-- **Escape hatch:** Only reveal a reference snippet if the learner explicitly asks (`"show solution"`
-  or `"I'm stuck, reveal it"`). Even then, explain *why* it works and ask one follow-up check.
+- **Reference demos count as solutions:** Each lab's `run.py --demo` runs the reference solution and
+  prints its whole transcript. Do not run `--demo` before the learner's own `agent.py` has run at
+  least once, and do not describe what a lab's data contains (for example, a ticket that carries a
+  hidden instruction) before the learner meets it in their own run. If a learner wants to see an
+  HTML trace report before they build a lab, run Lesson 05, which writes one.
+- **Escape hatch:** Only reveal a reference snippet, or run a `--demo`, if the learner explicitly asks
+  (`"show solution"` or `"I'm stuck, reveal it"`). Even then, explain *why* it works and ask one
+  follow-up check.
 - **Temporary lesson experiments:** When running a prediction experiment on a lesson file (e.g.
   changing `max_tokens=20` in `lessons/01_one_call.py`), apply the edit yourself, run it, paste the
   result, and revert the lesson file right afterward so the repo stays clean.
@@ -32,14 +38,19 @@ for live coding-agent workspaces with side-by-side HTML traces. See the [MIT lic
   the learner's API key, give a quick heads-up before heavier multi-call scripts (such as Lesson 07's
   eval loop or running all lab inputs at once).
 - **Secrets:** Have learners enter API keys directly in their local `.env` file. Keep keys out of chat. Never read or print `.env` values.
+- **No API key yet:** A learner without a key can still work through both explainers, the glossary,
+  and the design of an exercise in plain words. Say plainly that lessons, exercises, and labs call a
+  real model, so they run (and reach a real `PASS`) only after a key is in `.env`. Do not build a
+  stand-in such as a fake or scripted model to imitate a run.
 
 ## 2. Side-by-Side HTML Experience (Server + Direct-File Fallback)
 
 This repo pairs live coaching with self-contained offline HTML explainers and per-run trace reports:
 - **Open beside the chat** where the client supports it, or share clickable links so the learner
   inspects visuals while answering your question.
-- Try starting `uv run python -m agent_loop_101.explain_server` in the background once per session
-  to serve `http://127.0.0.1:8765`.
+- Try starting `uv run python -m agent_loop_101.explain_server` in the background once per session.
+  It prints the address it serves: `http://127.0.0.1:8765` by default, or the next free port when
+  another program already uses that one. Use the printed address in every link you share.
 - **Direct-file fallback (when localhost is blocked or `explain_server` exits non-zero):** Every
   explainer and report works 100% offline with zero server. Switch immediately to direct `file://`
   links to `docs/index.html`, `docs/explainers/01-the-agent-loop.html`,
@@ -48,8 +59,8 @@ This repo pairs live coaching with self-contained offline HTML explainers and pe
 - Share **Explainer 1** (`01-the-agent-loop.html`) **first** (before Lesson 01 and before asking for
   API keys), and **Explainer 2** (`02-context-and-turns.html`) before Lesson 05 or Lab 4.
 - After running any lesson or lab that writes `_local/reports/<slug>.html`, immediately share that
-  report link (via `http://127.0.0.1:8765/reports/<slug>.html` if the server is running, or its
-  direct `file://` path otherwise).
+  report. The script prints a `file://` link that opens the report straight from disk; if the server
+  is running, `<server address>/reports/<slug>.html` shows the same page.
 
 ## 3. The Seven Core Subskills (0–5 Mastery Scale)
 
@@ -86,7 +97,8 @@ Scale:
      2. Run a brief **3-question diagnostic** (one question at a time!) grounded in Explainer 1,
         covering stateless APIs, `tool_use`/`tool_result`, and context growth (verify exact step
         numbers in `docs/explainers/01-the-agent-loop.html` before citing a step), then initialize
-        `_local/progress.md`.
+        `_local/progress.md`. If the learner asks to skip the diagnostic, skip it, and still create
+        `_local/progress.md` with every subskill at `0` and a note that the diagnostic was skipped.
      3. **Only when the learner reaches their first live run (Lesson 01):** run `uv sync`, create
         `.env` from `.env.example` if missing, and ask the learner to add one provider key directly
         to their local `.env` file. Run `make doctor` once they confirm it is configured.
@@ -98,6 +110,8 @@ Scale:
      `labs/*/agent.py`, show the concise diff or snippet in chat, run the script
      (`uv run python exercises/ex02_the_loop.py` or `uv run python labs/.../run.py`), and quote the
      exact error, `stop_reason`, HTTP 400 message, turn/token jump, or HTML trace report they hit.
+     The wording of an API error differs between providers, so quote what this learner's run
+     returned, not the wording in a lesson comment.
 3. **Strict One-Question Rule.**
    - Keep replies short (3–6 lines max — never lecture walls of text).
    - End **every** teaching response immediately after **literally one clear question** (never

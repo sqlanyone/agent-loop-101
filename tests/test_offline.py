@@ -28,10 +28,10 @@ from agent_loop_101.client import (
     token_usage,
     usage_cost_usd,
 )
-from agent_loop_101.explain_server import _with_library_link, render_index, serve
+from agent_loop_101.explain_server import _LIBRARY_MARKER, _with_library_link, render_index, serve
 from agent_loop_101.html_style import ARTIFACT_CSS, STYLE_CLOSE, STYLE_OPEN
 from agent_loop_101.judge import judge_answer
-from agent_loop_101.trace_html import TurnRecord, render_trace_html, write_trace_report
+from agent_loop_101.trace_html import TurnRecord, render_trace_html, report_link, write_trace_report
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -348,24 +348,78 @@ def test_explain_server_injects_library_back_link():
     assert 'href="/"' in served and "All explainers" in served
 
 
-def test_explain_server_distinguishes_port_in_use_from_blocked_localhost(
+def test_explain_server_reports_blocked_localhost_with_offline_fallback(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    def _raise_in_use(*_args: Any, **_kwargs: Any) -> Any:
-        raise OSError(errno.EADDRINUSE, "Address already in use")
-
-    monkeypatch.setattr("agent_loop_101.explain_server.HTTPServer", _raise_in_use)
-    assert serve() == 0
-    assert "already in use" in capsys.readouterr().out
-
     def _raise_denied(*_args: Any, **_kwargs: Any) -> Any:
         raise PermissionError(errno.EPERM, "Operation not permitted")
 
     monkeypatch.setattr("agent_loop_101.explain_server.HTTPServer", _raise_denied)
     assert serve() == 1
     out = capsys.readouterr().out
-    assert "already in use" not in out
+    assert "already" not in out
     assert "standalone offline HTML" in out and "index.html" in out
+
+
+def test_explain_server_does_not_start_twice_for_the_same_repo(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    def _raise_in_use(*_args: Any, **_kwargs: Any) -> Any:
+        raise OSError(errno.EADDRINUSE, "Address already in use")
+
+    monkeypatch.setattr("agent_loop_101.explain_server.HTTPServer", _raise_in_use)
+    monkeypatch.setattr("agent_loop_101.explain_server._serves_this_library", lambda _host, _port: True)
+    assert serve() == 0
+    assert "already running at http://127.0.0.1:8765" in capsys.readouterr().out
+
+
+def test_explain_server_moves_to_the_next_port_when_another_program_holds_it(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    class _FakeServer:
+        def serve_forever(self) -> None:
+            raise KeyboardInterrupt
+
+    asked: list[int] = []
+
+    def _first_port_taken(address: tuple[str, int], _handler: Any) -> Any:
+        asked.append(address[1])
+        if address[1] == 8765:
+            raise OSError(errno.EADDRINUSE, "Address already in use")
+        return _FakeServer()
+
+    monkeypatch.setattr("agent_loop_101.explain_server.HTTPServer", _first_port_taken)
+    monkeypatch.setattr("agent_loop_101.explain_server._serves_this_library", lambda _host, _port: False)
+    assert serve() == 0
+    out = capsys.readouterr().out
+    assert asked == [8765, 8766]
+    assert "Port 8765 is already in use by another program" in out
+    assert "Serving explainers at http://127.0.0.1:8766" in out
+
+
+def test_explain_server_gives_up_after_its_port_range(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    def _raise_in_use(*_args: Any, **_kwargs: Any) -> Any:
+        raise OSError(errno.EADDRINUSE, "Address already in use")
+
+    monkeypatch.setattr("agent_loop_101.explain_server.HTTPServer", _raise_in_use)
+    monkeypatch.setattr("agent_loop_101.explain_server._serves_this_library", lambda _host, _port: False)
+    assert serve(tries=3) == 1
+    out = capsys.readouterr().out
+    assert "No free port from 8765 to 8767" in out and "standalone offline HTML" in out
+
+
+def test_report_link_opens_from_disk_without_a_server(tmp_path: Path):
+    turns = [TurnRecord(1, "advisor", "claude-sonnet-5-5", "end_turn", 100, 10)]
+    out = write_trace_report("link-test", "Link", "", turns, root=tmp_path)
+    link = report_link(out)
+    assert link.startswith("file://") and "link-test.html" in link
+    assert "8765" not in link
+
+
+def test_library_page_carries_the_marker_that_identifies_this_repo(tmp_path: Path):
+    assert _LIBRARY_MARKER in render_index(ROOT / "docs/explainers", tmp_path)
 
 
 @pytest.mark.release  # fails on purpose once a learner starts an exercise; run by `make check-release`

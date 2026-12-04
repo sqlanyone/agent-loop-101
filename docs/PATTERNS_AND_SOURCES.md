@@ -92,4 +92,4 @@ protocol or context bugs quickly, and decide when a simpler fixed workflow beats
   - Anthropic — [Building effective agents](https://www.anthropic.com/research/building-effective-agents) (Dec 2024) and [Building agents with the Claude Agent SDK](https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk) (Sep 2025)
   - OpenAI — [A practical guide to building agents](https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf) (Apr 2025)
   - Chip Huyen — [Agents](https://huyenchip.com/2025/01/07/agents.html) (Jan 2025)
-  - Fireworks AI — [Anthropic Messages API compatibility](https://fireworks.ai/docs/guides/migrate-to-fireworks/anthropic-compatibility)
+  - Fireworks AI — [Anthropic Messages API compatibility](https://docs.fireworks.ai/tools-sdks/anthropic-compatibility)
