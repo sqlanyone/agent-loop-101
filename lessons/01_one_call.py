@@ -51,7 +51,9 @@ print("\n--- the raw JSON (this is all there is) ---")
 print(response.to_json(indent=2))
 
 # TRY:
-#   1. Set max_tokens=20. Notice stop_reason becomes "max_tokens" and the text stops mid-sentence:
-#      the reply was cut off, not finished. (A loop must check for this; lesson 04 shows how.)
+#   1. Set max_tokens=20. Notice stop_reason becomes "max_tokens": the reply was cut off, not
+#      finished. The text stops mid-sentence, or there is no text block at all, because a model
+#      that thinks first can spend all 20 tokens on thinking. (A loop must check for this; lesson
+#      04 shows how.)
 #   2. Remove the system prompt. How does the answer change?
 #   3. On Anthropic, set ANTHROPIC_EFFORT=high in .env. Does a thinking block appear?

@@ -29,7 +29,7 @@ import time
 
 from agent_loop_101.catalog import CAMPUS_FUNCTIONS, CAMPUS_SCHEMAS
 from agent_loop_101.client import TokenUsage, create_message, make_client, token_usage, usage_cost_usd
-from agent_loop_101.trace_html import TurnRecord, write_trace_report
+from agent_loop_101.trace_html import TurnRecord, report_link, write_trace_report
 
 client, cfg = make_client()
 MAX_TURNS = 10  # per agent
@@ -264,4 +264,4 @@ if __name__ == "__main__":
             "Compare with and without --ablate on prompt 3 to see context isolation in action.",
         ],
     )
-    print(f"\nHTML trace saved -> {report}  (http://127.0.0.1:8765/reports/{slug}.html via `make explain`)")
+    print(f"\nHTML trace saved -> {report_link(report)}")

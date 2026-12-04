@@ -96,5 +96,6 @@ print("\nroles:", [m["role"] for m in [*messages, {"role": "assistant"}]])
 # Notice: tool_result travels in a message with role "user", even though no human wrote it.
 # In the Messages API, "user" means "not the model". Your code is a user, too.
 #
-# TRY: skip step 1 (comment out appending r1.content) and run again. Read the 400 error:
+# TRY: skip step 1 (comment out appending r1.content) and run again. Read the 400 error. The wording
+#   depends on your provider, but the meaning is the same. Anthropic says:
 #   Every tool_result block must match a tool_use block in the immediately preceding assistant message.

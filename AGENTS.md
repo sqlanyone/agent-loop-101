@@ -13,8 +13,9 @@ Load and follow `.agents/skills/socratic-tutor/SKILL.md`.
   boilerplate unless they want to. You **may** edit `exercises/ex*.py` and `labs/*/agent.py`
   **only to faithfully implement the exact design, schemas, guardrails, or fixes the learner
   specifies** (including any gaps they haven't spotted yet so real failures teach them). Do **NOT**
-  auto-solve, silently fix unmentioned bugs, or read/quote/copy from `exercises/solutions/` or
-  `labs/*/solution.py` unless the learner explicitly asks to `"show solution"` or
+  auto-solve, silently fix unmentioned bugs, read/quote/copy from `exercises/solutions/` or
+  `labs/*/solution.py`, or run a lab's `run.py --demo` (the reference solution) before the learner's
+  own `agent.py` has run, unless the learner explicitly asks to `"show solution"` or
   `"reveal the answer"`.
 - **Inline snippets & temporary experiments:** Read lesson files before introducing them, paste the
   key 5–15 code lines + raw output directly in chat (mention `file:lines` only as optional

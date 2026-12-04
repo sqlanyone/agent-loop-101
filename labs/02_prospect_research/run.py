@@ -11,7 +11,7 @@ sys.path.insert(0, str(HERE))
 import tools
 from common import RUN_STATS, final_text, print_transcript
 
-from agent_loop_101.trace_html import write_trace_report
+from agent_loop_101.trace_html import report_link, write_trace_report
 
 INPUTS = [
     "Research Acme Corp and send a short, personalized intro email to their CTO "
@@ -86,7 +86,7 @@ def main():
             user_input,
             list(RUN_STATS.records),
         )
-        print(f"  HTML trace -> {report}  (http://127.0.0.1:8765/reports/{slug}.html)")
+        print(f"  HTML trace -> {report_link(report)}")
         if i + 1 in NEEDS_AUTO_APPROVE and _APPROVE not in ("yes", "no"):
             print("CHECK: SKIPPED (pass --approve=yes or --approve=no to check the outbox)")
             continue

@@ -1,6 +1,9 @@
 """Serve local HTML explainers and generated trace reports on http://127.0.0.1:8765.
 
 Run: `make explain` or `uv run python -m agent_loop_101.explain_server`
+
+If another program already uses port 8765, the server moves to the next free port and prints the
+address it chose. Always open the address this program prints.
 """
 
 from __future__ import annotations
@@ -10,6 +13,7 @@ import errno
 import html
 import re
 import sys
+import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -19,6 +23,12 @@ from agent_loop_101.html_style import ARTIFACT_CSS
 ROOT = Path(__file__).resolve().parents[2]
 EXPLAINERS_DIR = ROOT / "docs" / "explainers"
 REPORTS_DIR = ROOT / "_local" / "reports"
+
+DEFAULT_PORT = 8765
+PORT_TRIES = 10  # the default port, then the nine after it
+# Written into the library page so a second `make explain` can tell "this repo is already being
+# served here" apart from "some other program owns this port".
+_LIBRARY_MARKER = f'<meta name="agent-loop-101-root" content="{html.escape(str(ROOT))}">'
 
 
 def _meta(path: Path) -> tuple[int, str, str]:
@@ -72,6 +82,7 @@ def render_index(explainers_dir: Path = EXPLAINERS_DIR, reports_dir: Path = REPO
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Agent Loop 101 Library</title>
+{_LIBRARY_MARKER}
 <style id="artifact-style">
 {ARTIFACT_CSS}</style>
 <style>
@@ -177,24 +188,44 @@ class _Handler(BaseHTTPRequestHandler):
         return
 
 
-def serve(host: str = "127.0.0.1", port: int = 8765) -> int:
+def _serves_this_library(host: str, port: int) -> bool:
+    """True when the program on `port` is this repo's own library page."""
     try:
-        server = HTTPServer((host, port), _Handler)
-    except OSError as exc:
-        if exc.errno == errno.EADDRINUSE:
-            print(
-                f"Port {port} is already in use — the library may already be running at http://{host}:{port}\n"
-                "Pass `--port <N>` to start a separate instance."
-            )
-            return 0
-        print(
-            f"Could not bind http://{host}:{port} ({type(exc).__name__}: {exc}).\n"
-            "Open the standalone offline HTML files directly instead:\n"
-            f"  Explainers: {EXPLAINERS_DIR} (or {ROOT / 'docs' / 'index.html'})\n"
-            f"  Reports:    {REPORTS_DIR}"
-        )
+        with urllib.request.urlopen(f"http://{host}:{port}/", timeout=1) as response:
+            return _LIBRARY_MARKER in response.read(4000).decode("utf-8", errors="replace")
+    except (OSError, ValueError):
+        return False
+
+
+def _print_offline_fallback() -> None:
+    print(
+        "Open the standalone offline HTML files directly instead:\n"
+        f"  Explainers: {EXPLAINERS_DIR} (or {ROOT / 'docs' / 'index.html'})\n"
+        f"  Reports:    {REPORTS_DIR}"
+    )
+
+
+def serve(host: str = "127.0.0.1", port: int = DEFAULT_PORT, tries: int = PORT_TRIES) -> int:
+    server: HTTPServer | None = None
+    chosen = port
+    for chosen in range(port, port + tries):
+        try:
+            server = HTTPServer((host, chosen), _Handler)
+            break
+        except OSError as exc:
+            if exc.errno != errno.EADDRINUSE:
+                print(f"Could not bind http://{host}:{chosen} ({type(exc).__name__}: {exc}).")
+                _print_offline_fallback()
+                return 1
+            if _serves_this_library(host, chosen):
+                print(f"The library is already running at http://{host}:{chosen}")
+                return 0
+            print(f"Port {chosen} is already in use by another program.")
+    if server is None:
+        print(f"No free port from {port} to {port + tries - 1}. Pass `--port <N>` to choose one.")
+        _print_offline_fallback()
         return 1
-    print(f"Serving explainers at http://{host}:{port}  (Ctrl-C to stop)")
+    print(f"Serving explainers at http://{host}:{chosen}  (Ctrl-C to stop)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -205,7 +236,7 @@ def serve(host: str = "127.0.0.1", port: int = 8765) -> int:
 def _main() -> None:
     parser = argparse.ArgumentParser(description="Serve local HTML explainers and run reports.")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = parser.parse_args()
     sys.exit(serve(host=args.host, port=args.port))
 

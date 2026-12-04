@@ -62,5 +62,5 @@ uv run python labs/04_optimize_the_loop/run.py --baseline
 uv run python labs/04_optimize_the_loop/run.py
 ```
 
-Every `run.py` run also saves an interactive HTML trace report in `_local/reports/` and prints its
-local URL (`http://127.0.0.1:8765/reports/...`) — open it side-by-side via `make explain`.
+Every `run.py` run also saves an interactive HTML trace report in `_local/reports/` and prints a
+`file://` link that opens it straight from disk. `make explain` lists every report on one page.

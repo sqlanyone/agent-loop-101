@@ -16,7 +16,7 @@ import time
 
 from agent_loop_101.catalog import CAMPUS_FUNCTIONS, CAMPUS_SCHEMAS
 from agent_loop_101.client import create_message, make_client, token_usage
-from agent_loop_101.trace_html import TurnRecord, write_trace_report
+from agent_loop_101.trace_html import TurnRecord, report_link, write_trace_report
 
 client, cfg = make_client()
 
@@ -188,4 +188,4 @@ report = write_trace_report(
         "Summaries are lossy on purpose: durable facts belong in structured notes, not prose summaries alone.",
     ],
 )
-print(f"\nHTML trace saved -> {report}  (http://127.0.0.1:8765/reports/{slug}.html via `make explain`)")
+print(f"\nHTML trace saved -> {report_link(report)}")

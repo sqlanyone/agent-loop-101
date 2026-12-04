@@ -25,8 +25,8 @@ prefer editing Python files by hand, that works seamlessly too.)
    required) and runs a quick 3-question diagnostic. When you reach Lesson 01, enter your API key
    directly in your local `.env` file and keep it out of chat. From there, your agent pastes key
    code snippets and raw output right in chat, implements your exercise/lab designs faithfully so
-   you can debug real transcripts and HTML trace charts (`http://127.0.0.1:8765`, or direct offline
-   `.html` files if localhost is restricted), and tracks your progress in `_local/progress.md`.
+   you can debug real transcripts and HTML trace charts (served locally at the address the agent
+   gives you, or opened as direct offline `.html` files if localhost is restricted), and tracks your progress in `_local/progress.md`.
 
 ### The 2-hour core path (with or without an agent)
 
@@ -57,7 +57,7 @@ dicts, `try/except`, JSON), and **one** API key (Fireworks AI *or* Anthropic).
 make setup                 # installs Python 3.14 (or uses Python >= 3.12) and syncs packages
 cp .env.example .env       # open .env locally and set FIREWORKS_API_KEY or ANTHROPIC_API_KEY
 make doctor                # verifies config + runs two tiny live calls (main + scout model)
-make explain               # opens interactive explainers & trace reports at http://127.0.0.1:8765
+make explain               # serves explainers & trace reports; prints its address (default http://127.0.0.1:8765)
 ```
 
 Without `make` (e.g., Windows PowerShell):
@@ -166,8 +166,10 @@ The four protocol rules:
 - [`docs/PATTERNS_AND_SOURCES.md`](docs/PATTERNS_AND_SOURCES.md) — Production patterns, trade-offs & verified primary sources
 
 Every run of Lessons 05–06 and Labs 1–4 writes a self-contained HTML trace report to `_local/reports/`.
-Run `make explain` (or let your coding agent launch it) and open `http://127.0.0.1:8765` to browse
-explainers and your own traces side-by-side.
+Run `make explain` (or let your coding agent launch it) and open the address it prints (by default
+`http://127.0.0.1:8765`; it moves to the next free port if another program uses that one) to browse
+explainers and your own traces side-by-side. Each run also prints a `file://` link that opens its
+report straight from disk.
 
 ---
 
