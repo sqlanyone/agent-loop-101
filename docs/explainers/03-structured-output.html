@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structured Output</title>
+<meta name="description" content="Follow one student email from a prose reply to a row that code can store, and see what a schema does and does not guarantee.">
+<meta name="reading-order" content="3">
+<style id="artifact-style">
+:root {
+  color-scheme: light;
+  --canvas: #fafaf8;
+  --surface: #fff;
+  --ink: #17212f;
+  --muted: #475569;
+  --line: #cbd5e1;
+  --rule: #e2e8f0;
+  --well: #f3f4f3;
+  --accent: #1d4ed8;
+  --selection: #eaf0ff;
+  --control: #64748b;
+  --chart: #64748b;
+  --success: #17653a;
+  --danger: #9f2536;
+  --danger-soft: #fbeaec;
+  --radius: .625rem;
+  --inset: clamp(1rem, 2.6vw, 1.75rem);
+  --sans: Manrope, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --canvas: #111827;
+    --surface: #1f2937;
+    --ink: #e6edf3;
+    --muted: #aab7c8;
+    --line: #475569;
+    --rule: #354154;
+    --well: #263140;
+    --accent: #93c5fd;
+    --selection: #253957;
+    --control: #94a3b8;
+    --chart: #94a3b8;
+    --success: #8fd9a8;
+    --danger: #ffadb6;
+    --danger-soft: #3b2129;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font: 1rem/1.6 var(--sans);
+}
+.shell {
+  width: min(100%, 72rem);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+.topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar .shell {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-height: 3.5rem;
+  font-size: .9375rem;
+  font-weight: 750;
+  letter-spacing: -.02em;
+}
+.brand-mark {
+  width: 1.75rem;
+  height: 1.75rem;
+  display: inline-grid;
+  place-items: center;
+  border-radius: .4rem;
+  background: var(--ink);
+  color: var(--canvas);
+  font: 700 .875rem/1 var(--mono);
+}
+main.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1rem, 2.5vw, 1.5rem);
+  padding-block: clamp(1.5rem, 4vw, 3rem) 3rem;
+}
+.page-heading { padding-bottom: .25rem; }
+h1, h2, h3 { margin: 0; line-height: 1.2; overflow-wrap: anywhere; }
+h1 { font-size: clamp(2rem, 1.25rem + 3vw, 3rem); font-weight: 800; letter-spacing: -.05em; }
+h2 { font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem); font-weight: 750; letter-spacing: -.025em; }
+h3 { font-size: 1rem; font-weight: 700; }
+p { margin: 0; }
+.lede { max-width: 70ch; margin-top: .625rem; color: var(--muted); }
+.eyebrow {
+  margin-bottom: .375rem;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 750;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.card {
+  min-width: 0;
+  padding: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.muted { color: var(--muted); }
+a { color: var(--accent); text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: .125em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button {
+  min-height: 2.75rem;
+  padding: .5rem .875rem;
+  border: 1px solid var(--control);
+  border-radius: .5rem;
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 .875rem/1.3 var(--sans);
+  cursor: pointer;
+}
+button:hover { background: var(--well); }
+button.primary, button[aria-pressed="true"], button[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--selection);
+  color: var(--accent);
+}
+code, kbd { font-family: var(--mono); font-size: .875em; overflow-wrap: anywhere; }
+kbd { padding: .125em .35em; border: 1px solid var(--line); border-radius: .25rem; background: var(--well); }
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+  gap: .625rem;
+  margin: 0;
+}
+.metric {
+  min-width: 0;
+  padding: .75rem .875rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.metric dt { color: var(--muted); font-size: .8125rem; font-weight: 650; }
+.metric dd {
+  margin: .125rem 0 0;
+  font-size: 1.125rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.scroll-region {
+  min-width: 0;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.scroll-region:focus-visible { outline-offset: 2px; }
+svg.diagram { display: block; width: 100%; height: auto; }
+.chart { margin: 0; }
+.chart figcaption { margin-bottom: .875rem; }
+.chart figcaption p { margin-top: .375rem; color: var(--muted); font-size: .875rem; }
+.plot { display: block; width: 100%; border: 1px solid var(--line); border-radius: var(--radius); }
+.chart-label { fill: var(--ink); font: 650 14px var(--sans); }
+.chart-value { fill: var(--ink); font: 650 13px var(--sans); font-variant-numeric: tabular-nums; text-anchor: end; }
+.chart-tick { fill: var(--muted); font: 13px var(--sans); font-variant-numeric: tabular-nums; }
+.chart-label-short { display: none; }
+.chart-grid { stroke: var(--line); }
+.chart-bar { fill: var(--chart); }
+.chart-cache { fill: var(--success); }
+.legend { display: flex; gap: .5rem 1rem; flex-wrap: wrap; margin-top: .75rem; font-size: .875rem; }
+.legend span { display: inline-flex; align-items: center; gap: .375rem; }
+.swatch { width: .75rem; height: .75rem; border-radius: .2rem; background: var(--chart); }
+.swatch.cache { background: var(--success); }
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  gap: .875rem 1.5rem;
+  padding: 0;
+  margin: 1rem 0 0;
+  list-style: none;
+}
+.guide-grid li { padding-top: .75rem; border-top: 1px solid var(--rule); color: var(--muted); }
+.guide-grid strong { display: block; margin-bottom: .25rem; color: var(--ink); }
+.page-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .625rem 1.5rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+}
+.page-footer p { color: var(--muted); font-size: .875rem; }
+.page-footer a { font-weight: 700; }
+@media (max-width: 48rem) {
+  .chart-label-long { display: none; }
+  .chart-label-short { display: inline; }
+  .chart-label, .chart-value, .chart-tick { font-size: 12px; }
+  .chart-tick.minor { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+}
+</style>
+<style>
+.explainer .shell { width: min(100%, 82rem); }
+.player-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; }
+.keyboard-hint, .scroll-hint { color: var(--muted); font-size: .8125rem; }
+.scroll-hint { display: none; }
+.diagram-wrap { margin-block: 1rem; background: var(--well); }
+.diagram-wrap svg { min-width: 49rem; }
+.node rect { fill: var(--surface); stroke: var(--control); }
+.node text { fill: var(--ink); font: 700 15px var(--sans); }
+.node .sub { fill: var(--muted); font: 12px var(--mono); }
+.node.active rect { stroke: var(--accent); stroke-width: 3; fill: var(--selection); }
+.node.active text { fill: var(--accent); }
+.arrow { stroke: var(--control); stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+.arrow.active { stroke: var(--accent); stroke-width: 3; marker-end: url(#arrowhead-active); }
+.arrow-label { fill: var(--muted); font: 12px var(--mono); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.controls button { flex: 0 1 auto; }
+.controls button[aria-disabled="true"] {
+  border-color: var(--line); background: var(--well); color: var(--muted); cursor: default;
+}
+.step-progress {
+  display: flex; align-items: center; gap: .625rem; margin-inline-start: auto;
+  color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums;
+}
+progress { width: 4.25rem; height: .5rem; accent-color: var(--accent); }
+.caption-box {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.5rem;
+  margin-top: 1rem; padding: var(--inset); border-left: 3px solid var(--accent); background: var(--well);
+}
+.caption-box h3 { margin-bottom: .375rem; }
+.caption-box p { margin-top: .375rem; max-width: 74ch; }
+.stage-label { margin-bottom: .375rem; color: var(--muted); font-size: .8125rem; font-weight: 700; }
+.inspector { margin-top: .875rem; }
+.payload {
+  margin: .75rem 0 0; padding: .75rem; max-height: 23rem; overflow: auto; white-space: pre-wrap;
+  overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: .5rem;
+  background: var(--surface); font: .8125rem/1.55 var(--mono);
+}
+.lesson-note { max-width: 76ch; margin-top: .625rem; }
+.record-note { margin-top: .875rem; font-size: .875rem; color: var(--muted); }
+.guarantees { display: grid; gap: .375rem; padding: 0; margin: .625rem 0 0; list-style: none; }
+.guarantee {
+  display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: .5rem; align-items: baseline;
+  padding: .5rem .625rem; border: 1px solid var(--rule); border-radius: .375rem;
+  background: var(--surface); font-size: .875rem; color: var(--muted);
+}
+.guarantee .mark { font: 700 .875rem/1 var(--mono); color: var(--muted); }
+.guarantee strong { color: var(--ink); }
+.guarantee[data-reached="true"] { border-color: var(--success); }
+.guarantee[data-reached="true"] .mark { color: var(--success); }
+.guarantee[aria-current="step"] { border-color: var(--accent); background: var(--selection); }
+.row-table { width: 100%; margin-top: .875rem; border-collapse: collapse; font-size: .875rem; }
+.row-table caption { margin-bottom: .375rem; text-align: left; font-weight: 700; }
+.row-table th, .row-table td { padding: .375rem .5rem; border: 1px solid var(--rule); text-align: left; }
+.row-table th { width: 9rem; color: var(--muted); font: 600 .8125rem var(--mono); background: var(--surface); }
+.row-table td { font-family: var(--mono); background: var(--surface); overflow-wrap: anywhere; }
+.row-table td.empty { color: var(--muted); font-family: var(--sans); }
+.quiz { margin-top: 1rem; }
+.choice-row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .625rem; }
+.quiz-feedback { margin-top: .625rem; color: var(--muted); }
+.tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem .25rem; }
+.tabs button[aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--accent); }
+.run-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .875rem; margin-top: .875rem; }
+.run {
+  min-width: 0; padding: 1rem; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--well);
+}
+.run h3 { margin-bottom: .25rem; }
+.run p { color: var(--muted); font-size: .875rem; }
+.verdict { margin-top: .875rem; padding: .75rem; border-radius: .5rem; background: var(--well); }
+.verdict.bad { background: var(--danger-soft); color: var(--danger); }
+.verdict strong { font-weight: 750; }
+.tool-button { margin-top: .875rem; }
+.two-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.email {
+  margin: .875rem 0 0; padding: .75rem 1rem; border-left: 3px solid var(--control);
+  background: var(--well); max-width: 76ch;
+}
+@media (max-width: 56rem) { .scroll-hint { display: block; } }
+@media (max-width: 54rem) { .caption-box { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 49rem) { .run-pair { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 38rem) {
+  .keyboard-hint { display: none; }
+  .controls { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .step-progress { grid-column: 1 / -1; width: 100%; margin: .125rem 0 0; }
+  .row-table th { width: 7rem; }
+  .two-col { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 34rem) {
+  .tabs { display: grid; }
+  .tabs button { text-align: left; }
+}
+</style>
+</head>
+<body class="explainer">
+<header class="topbar">
+  <div class="shell"><span class="brand-mark" aria-hidden="true">↻</span> Agent Loop 101</div>
+</header>
+<main class="shell">
+  <header class="page-heading">
+    <p class="eyebrow">Explainer 3 of 3</p>
+    <h1>Structured Output</h1>
+    <p class="lede">A person can read a paragraph. A database cannot. Follow one student email from a prose reply to a row that code can store, and see which checks stay in your code.</p>
+  </header>
+
+  <section class="card" aria-labelledby="walkthrough">
+    <div class="player-head">
+      <h2 id="walkthrough">From an email to a row</h2>
+      <p class="keyboard-hint">Step with <kbd>←</kbd> <kbd>→</kbd></p>
+      <p class="scroll-hint">Scroll the route to see every station.</p>
+    </div>
+    <div class="scroll-region diagram-wrap" id="route-map" role="region" aria-label="Structured output diagram" tabindex="0">
+    <svg class="diagram" viewBox="0 0 880 264" role="img" aria-label="A student email goes to a model call that carries a schema. Code checks the stop reason, parses the JSON, checks the values, and stores the row. If the model did not finish, code stops and stores nothing.">
+      <defs>
+        <marker id="arrowhead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--control)" />
+        </marker>
+        <marker id="arrowhead-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+        </marker>
+      </defs>
+
+      <path id="a1" class="arrow" d="M 170 70 H 215" />
+      <path id="a2" class="arrow" d="M 390 70 H 435" />
+      <path id="a3" class="arrow" d="M 630 70 H 675" />
+      <path id="a4" class="arrow" d="M 770 108 V 160" />
+      <path id="a5" class="arrow" d="M 680 200 H 635" />
+      <path id="a6" class="arrow" d="M 480 108 V 136 H 305 V 160" />
+      <text x="652" y="58" class="arrow-label" text-anchor="middle">done</text>
+      <text x="392" y="130" class="arrow-label" text-anchor="middle">cut off or declined</text>
+      <text x="658" y="222" class="arrow-label" text-anchor="middle">pass</text>
+
+      <g id="n-email" class="node active">
+        <rect x="20" y="32" width="150" height="76" rx="10" />
+        <text x="95" y="64" text-anchor="middle">1. Student email</text>
+        <text x="95" y="84" text-anchor="middle" class="sub">messages = [user]</text>
+      </g>
+
+      <g id="n-model" class="node">
+        <rect x="220" y="32" width="170" height="76" rx="10" />
+        <text x="305" y="64" text-anchor="middle">2. Call the model</text>
+        <text x="305" y="84" text-anchor="middle" class="sub">messages + schema</text>
+      </g>
+
+      <g id="n-stop" class="node">
+        <rect x="440" y="32" width="190" height="76" rx="10" />
+        <text x="535" y="64" text-anchor="middle">3. Check stop_reason</text>
+        <text x="535" y="84" text-anchor="middle" class="sub">end_turn?</text>
+      </g>
+
+      <g id="n-parse" class="node">
+        <rect x="680" y="32" width="180" height="76" rx="10" />
+        <text x="770" y="64" text-anchor="middle">4. Parse the JSON</text>
+        <text x="770" y="84" text-anchor="middle" class="sub">json.loads(text)</text>
+      </g>
+
+      <g id="n-check" class="node">
+        <rect x="680" y="165" width="180" height="70" rx="10" />
+        <text x="770" y="195" text-anchor="middle">5. Check the values</text>
+        <text x="770" y="215" text-anchor="middle" class="sub">rules in your code</text>
+      </g>
+
+      <g id="n-store" class="node">
+        <rect x="440" y="165" width="190" height="70" rx="10" />
+        <text x="535" y="195" text-anchor="middle">6. Store the row</text>
+        <text x="535" y="215" text-anchor="middle" class="sub">database, queue, form</text>
+      </g>
+
+      <g id="n-halt" class="node">
+        <rect x="220" y="165" width="170" height="70" rx="10" />
+        <text x="305" y="195" text-anchor="middle">Stop</text>
+        <text x="305" y="215" text-anchor="middle" class="sub">no row to store</text>
+      </g>
+    </svg>
+    </div>
+    <div class="controls" role="group" aria-label="Playback controls">
+      <button id="btn-prev" type="button" aria-disabled="true">Previous</button>
+      <button id="btn-next" class="primary" type="button">Next step</button>
+      <button id="btn-play" type="button">Play</button>
+      <button id="btn-reset" type="button">Reset</button>
+      <div class="step-progress">
+        <span id="counter">Step 1 of 7</span>
+        <progress id="progress" max="7" value="1" aria-label="Walkthrough progress"></progress>
+      </div>
+    </div>
+    <div class="caption-box">
+      <div>
+        <div aria-live="polite" aria-atomic="true">
+          <p class="stage-label" id="step-phase">The input</p>
+          <h3 id="step-title">One student email</h3>
+          <p id="step-body">A student writes to the registrar.</p>
+        </div>
+        <div class="inspector">
+          <button type="button" id="payload-button" aria-expanded="false" aria-controls="payload">Show the email</button>
+          <pre id="payload" class="payload" aria-label="Example JSON" tabindex="0" hidden></pre>
+        </div>
+      </div>
+      <div>
+        <h3 id="guarantee-title">What you can rely on so far</h3>
+        <ul class="guarantees" aria-labelledby="guarantee-title">
+          <li class="guarantee" data-from="3" data-reached="false">
+            <span class="mark" aria-hidden="true">·</span>
+            <span><strong>The reply is complete.</strong> Your code read <code>stop_reason</code> and it was <code>end_turn</code>.</span>
+          </li>
+          <li class="guarantee" data-from="4" data-reached="false">
+            <span class="mark" aria-hidden="true">·</span>
+            <span><strong>The shape is right.</strong> The schema fixed the keys, the types, and the allowed grades.</span>
+          </li>
+          <li class="guarantee" data-from="5" data-reached="false">
+            <span class="mark" aria-hidden="true">·</span>
+            <span><strong>The values pass your rules.</strong> Your code checked them. A schema cannot.</span>
+          </li>
+        </ul>
+        <table class="row-table" aria-live="polite">
+          <caption id="row-caption">The row your code holds</caption>
+          <tbody>
+            <tr><th scope="row">course_code</th><td data-field="course_code" class="empty">not yet</td></tr>
+            <tr><th scope="row">credits</th><td data-field="credits" class="empty">not yet</td></tr>
+            <tr><th scope="row">grade</th><td data-field="grade" class="empty">not yet</td></tr>
+            <tr><th scope="row">from_school</th><td data-field="from_school" class="empty">not yet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <p class="record-note">The two model replies come from one run of Lesson 08, recorded on December 4, 2026, with Fireworks Kimi K3P1 Pro. The college and the email are fictional.</p>
+  </section>
+
+  <section class="card" aria-labelledby="forced-title">
+    <h2 id="forced-title">A required field forces an answer</h2>
+    <p class="lesson-note">A second student sends the same request and leaves one fact out.</p>
+    <p class="email">“I took Intro to Statistics (MAT 150) at Metropolis Community College last spring, 3 credits. Can it transfer?”</p>
+    <section class="quiz" id="quiz" aria-labelledby="quiz-title">
+      <h3 id="quiz-title">The schema requires <code>grade</code> and allows only A, B, C, D, F, or P. What does the model write?</h3>
+      <div class="choice-row">
+        <button type="button" data-answer="omit" aria-pressed="false">It leaves grade out</button>
+        <button type="button" data-answer="invent" aria-pressed="false">It writes one of the six grades</button>
+        <button type="button" data-answer="error" aria-pressed="false">The API returns an error</button>
+      </div>
+      <p class="quiz-feedback" id="quiz-feedback" role="status">Choose an answer to see what the model wrote.</p>
+    </section>
+
+    <div id="reveal" hidden>
+    <div class="tabs" role="tablist" aria-label="Two schemas for the grade">
+      <button type="button" role="tab" id="tab-required" aria-controls="panel-required" aria-selected="true">Grade must be A to P</button>
+      <button type="button" role="tab" id="tab-nullable" aria-controls="panel-nullable" aria-selected="false" tabindex="-1">Grade may be null</button>
+    </div>
+
+    <div id="panel-required" role="tabpanel" aria-labelledby="tab-required" tabindex="0">
+      <div class="run-pair">
+        <section class="run">
+          <h3>The schema for grade</h3>
+          <p>A closed list with six grades. The key is required.</p>
+          <pre class="payload">"grade": {
+  "type": "string",
+  "enum": ["A", "B", "C", "D", "F", "P"]
+}</pre>
+        </section>
+        <section class="run">
+          <h3>The reply</h3>
+          <p>Valid JSON in the right shape.</p>
+          <pre class="payload">{
+  "course_code": "MAT 150",
+  "credits": 3,
+  "from_school": "Metropolis Community College",
+  "grade": "P"
+}</pre>
+        </section>
+      </div>
+      <p class="verdict bad"><strong>The grade is not in the email.</strong> The schema left the model no way to say that the grade is missing, so it wrote an allowed value. The shape is correct and the row is wrong.</p>
+    </div>
+
+    <div id="panel-nullable" role="tabpanel" aria-labelledby="tab-nullable" tabindex="0" hidden>
+      <div class="run-pair">
+        <section class="run">
+          <h3>The schema for grade</h3>
+          <p>The same list, plus one more allowed answer: <code>null</code>.</p>
+          <pre class="payload">"grade": {
+  "anyOf": [
+    {"type": "string", "enum": ["A", "B", "C", "D", "F", "P"]},
+    {"type": "null"}
+  ]
+}</pre>
+        </section>
+        <section class="run">
+          <h3>The reply</h3>
+          <p>Valid JSON in the right shape.</p>
+          <pre class="payload">{
+  "course_code": "MAT 150",
+  "credits": 3,
+  "from_school": "Metropolis Community College",
+  "grade": null
+}</pre>
+        </section>
+      </div>
+      <p class="verdict"><strong>The model can now say “the email does not state this”.</strong> Your code sees <code>null</code> and can ask the student for the grade. For every field the input may not contain, allow <code>null</code>.</p>
+    </div>
+    <p class="record-note">Both replies come from the same recorded run of Lesson 08.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="limits-title">
+    <h2 id="limits-title">What a schema guarantees, and what stays in your code</h2>
+    <ul class="guide-grid two-col">
+      <li>
+        <strong>Guaranteed: the shape</strong>
+        Every required key is present, each value has the declared type, and an <code>enum</code> value comes from your list. No extra keys appear when you set <code>additionalProperties</code> to false.
+      </li>
+      <li>
+        <strong>Not guaranteed: true values</strong>
+        The model can write a value that fits the schema and is wrong. Limits such as “credits is between 0 and 6” belong in code, because providers reject or ignore many number limits in a schema.
+      </li>
+      <li>
+        <strong>Not guaranteed: a complete reply</strong>
+        After <code>max_tokens</code> the JSON is cut off or was never started. After <code>refusal</code> the reply may not follow the schema. Read <code>stop_reason</code> before you parse.
+      </li>
+      <li>
+        <strong>Not guaranteed: that a tool was called</strong>
+        In an agent loop, the model decides whether to call your tool. A sentence that says “I recorded it” is not a record. Check the stored row.
+      </li>
+    </ul>
+  </section>
+
+  <section class="card" aria-labelledby="choose-title">
+    <h2 id="choose-title">Reply schema, tool input, or prose?</h2>
+    <p class="lesson-note">A tool call and a structured reply are the same idea: the model fills in a schema that you wrote. They differ in where the data goes next.</p>
+    <ul class="guide-grid">
+      <li>
+        <strong>A person reads the answer → prose</strong>
+        A chat reply to a student needs no schema.
+      </li>
+      <li>
+        <strong>The whole job is one call → a schema for the reply</strong>
+        Extract fields from an email, sort a request into a queue, or check a document against a rule. Send <code>output_config.format</code> and parse the reply.
+      </li>
+      <li>
+        <strong>The data appears in the middle of an agent’s work → a tool’s input</strong>
+        Use the same schema as the tool’s <code>input_schema</code>. The loop from Lesson 04 runs the tool, stores the row, and the model then answers the student in prose.
+      </li>
+    </ul>
+    <button class="tool-button" type="button" id="tool-button" aria-expanded="false" aria-controls="tool-example">Show the same row as a tool call</button>
+    <div id="tool-example" hidden>
+      <pre class="payload">{
+  "role": "assistant",
+  "stop_reason": "tool_use",
+  "content": [{
+    "type": "tool_use",
+    "id": "tu_1",
+    "name": "record_transfer_credit",
+    "input": {
+      "course_code": "MAT 150",
+      "credits": 3,
+      "from_school": "Metropolis Community College",
+      "grade": "B"
+    }
+  }]
+}</pre>
+      <p class="lesson-note">Your code stores the row and returns <code>{"recorded": true, "id": "TC-1042"}</code> as the tool result. On the next call the model tells the student the reference number.</p>
+    </div>
+  </section>
+
+  <footer class="page-footer">
+    <a href="02-context-and-turns.html">← Optimizing Context and Turns</a>
+    <p>Run <code>uv run python lessons/08_structured_output.py</code> and compare the two grades in step 3. Then try Exercise 05.</p>
+  </footer>
+</main>
+
+<script>
+const EMAIL = "I took Intro to Statistics (MAT 150) at Metropolis Community College last spring, 3 credits, and got a B. Can it transfer?";
+const SYSTEM = "You work in the registrar's office at Gotham College, a fictional school. Be brief.";
+const messages = [{role: "user", content: EMAIL}];
+const SCHEMA = {
+  type: "object",
+  properties: {
+    course_code: {type: "string"},
+    credits: {type: "number"},
+    grade: {anyOf: [{type: "string", enum: ["A", "B", "C", "D", "F", "P"]}, {type: "null"}]},
+    from_school: {type: "string"}
+  },
+  required: ["course_code", "credits", "grade", "from_school"],
+  additionalProperties: false
+};
+const PROSE = "Possibly. A 3-credit Intro to Statistics course with a B is a good candidate, but we can’t confirm transferability or equivalency from the course title alone.\n\nSubmit your official Metropolis Community College transcript and the MAT 150 course description or syllabus to the Registrar’s Office. We’ll determine whether it transfers as a Gotham College statistics equivalent or as elective credit.";
+const ROW = {course_code: "MAT 150", credits: 3, from_school: "Metropolis Community College", grade: "B"};
+const ROW_TEXT = JSON.stringify(ROW);
+
+const STEPS = [
+  {
+    node: "n-email", arrow: null, phase: "The input", row: false,
+    title: "One student email",
+    body: "A student writes to the registrar. A program must store four facts from the email: the course, the credits, the grade, and the school.",
+    inspect: "the email", payload: messages
+  },
+  {
+    node: "n-model", arrow: "a1", phase: "Call without a schema", row: false,
+    title: "Without a schema, the reply is prose",
+    body: "The model answers the student in sentences. A person can read this reply. A program that needs the number of credits has no field to read.",
+    inspect: "the prose reply", payload: {stop_reason: "end_turn", content: [{type: "text", text: PROSE}]}
+  },
+  {
+    node: "n-model", arrow: "a1", phase: "Call with a schema · request", row: false,
+    title: "Add a schema to the same call",
+    body: "The request has one new field, output_config.format. It holds a JSON schema that names every key, its type, and the allowed grades. The system prompt and the messages do not change.",
+    inspect: "the request",
+    payload: {model: "example-model", max_tokens: 4096, system: SYSTEM, messages, output_config: {format: {type: "json_schema", schema: SCHEMA}}}
+  },
+  {
+    node: "n-stop", arrow: "a2", phase: "Call with a schema · reply", row: false,
+    title: "Check why the model stopped",
+    body: "Read stop_reason before the content. Only end_turn means the JSON is complete. After max_tokens or refusal there is no row, and the code stops. Here the model finished.",
+    inspect: "the reply", payload: {stop_reason: "end_turn", content: [{type: "text", text: ROW_TEXT}]}
+  },
+  {
+    node: "n-parse", arrow: "a3", phase: "In your code", row: true,
+    title: "Parse the text into a row",
+    body: "The text block holds JSON in the shape you asked for, so json.loads returns a dict with four keys. The credits value is a number that code can add or compare. No regular expression is needed.",
+    inspect: "the parsed row", payload: ROW
+  },
+  {
+    node: "n-check", arrow: "a4", phase: "In your code", row: true,
+    title: "Check the values",
+    body: "The schema fixed the shape. It cannot know your rules. Code checks that credits is between 0 and 6 and that the school is not empty. If a check fails, the row is not stored.",
+    inspect: "the checks", payload: {"credits is between 0 and 6": true, "from_school is not empty": true, problems: []}
+  },
+  {
+    node: "n-store", arrow: "a5", phase: "In your code", row: true,
+    title: "Store the row",
+    body: "The row goes into the registrar’s system. Each step before this one removed a way for a bad row to get in: an unfinished reply, a wrong shape, or a value that breaks a rule.",
+    inspect: "the stored row", payload: {table: "transfer_credits", row: ROW}
+  }
+];
+
+let idx = 0;
+let timer = null;
+const lastStep = STEPS.length - 1;
+const previousButton = document.getElementById("btn-prev");
+const nextButton = document.getElementById("btn-next");
+const playButton = document.getElementById("btn-play");
+const payloadButton = document.getElementById("payload-button");
+const payload = document.getElementById("payload");
+const guarantees = document.querySelectorAll(".guarantee");
+const cells = document.querySelectorAll(".row-table td");
+
+function showPayload(visible) {
+  payload.hidden = !visible;
+  payloadButton.setAttribute("aria-expanded", String(visible));
+  payloadButton.textContent = `${visible ? "Hide" : "Show"} ${STEPS[idx].inspect}`;
+}
+
+payloadButton.addEventListener("click", () => {
+  if (timer !== null) {
+    stopPlay();
+    render();
+  }
+  showPayload(payload.hidden);
+});
+
+function render() {
+  const s = STEPS[idx];
+  previousButton.setAttribute("aria-disabled", String(idx === 0));
+  nextButton.setAttribute("aria-disabled", String(idx === lastStep));
+  playButton.textContent = timer !== null ? "Pause" : idx === lastStep ? "Replay" : "Play";
+  document.querySelectorAll(".node").forEach(el => el.classList.remove("active"));
+  document.querySelectorAll(".arrow").forEach(el => el.classList.remove("active"));
+  const node = document.getElementById(s.node);
+  node.classList.add("active");
+  if (s.arrow) document.getElementById(s.arrow).classList.add("active");
+  const map = document.getElementById("route-map");
+  if (map.scrollWidth > map.clientWidth) {
+    const station = node.getBoundingClientRect();
+    const viewport = map.getBoundingClientRect();
+    if (station.left < viewport.left || station.right > viewport.right) {
+      map.scrollLeft += station.left + (station.width - viewport.width) / 2 - viewport.left;
+    }
+  }
+  document.getElementById("counter").textContent = `Step ${idx + 1} of ${STEPS.length}`;
+  document.getElementById("progress").value = idx + 1;
+  document.getElementById("step-phase").textContent = s.phase;
+  document.getElementById("step-title").textContent = s.title;
+  document.getElementById("step-body").textContent = s.body;
+  payload.textContent = JSON.stringify(s.payload, null, 2);
+  showPayload(!payload.hidden);
+  for (const item of guarantees) {
+    const from = Number(item.dataset.from);
+    const reached = idx >= from;
+    item.dataset.reached = String(reached);
+    item.setAttribute("aria-current", idx === from ? "step" : "false");
+    item.querySelector(".mark").textContent = reached ? "✓" : "·";
+  }
+  for (const cell of cells) {
+    cell.classList.toggle("empty", !s.row);
+    cell.textContent = s.row ? JSON.stringify(ROW[cell.dataset.field]) : "not yet";
+  }
+  document.getElementById("row-caption").textContent =
+    idx === 1 ? "The row your code holds · a paragraph has no fields" : "The row your code holds";
+}
+
+function stopPlay() {
+  clearInterval(timer);
+  timer = null;
+}
+
+function navigate(step) {
+  if (step < 0 || step > lastStep) return;
+  stopPlay();
+  if (idx !== step) payload.hidden = true;
+  idx = step;
+  render();
+}
+
+nextButton.addEventListener("click", () => navigate(idx + 1));
+previousButton.addEventListener("click", () => navigate(idx - 1));
+document.getElementById("btn-reset").addEventListener("click", () => {
+  payload.hidden = true;
+  navigate(0);
+});
+playButton.addEventListener("click", () => {
+  if (timer !== null) {
+    navigate(idx);
+    return;
+  }
+  if (idx === lastStep) {
+    idx = 0;
+    payload.hidden = true;
+  }
+  timer = setInterval(() => {
+    idx += 1;
+    payload.hidden = true;
+    if (idx === lastStep) stopPlay();
+    render();
+  }, 4000);
+  render();
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.target instanceof Element && e.target.closest("#route-map, pre, #quiz, [role='tablist'], [role='tabpanel']")) return;
+  e.preventDefault();
+  navigate(idx + (e.key === "ArrowRight" ? 1 : -1));
+});
+
+const quiz = document.getElementById("quiz");
+const quizFeedback = document.getElementById("quiz-feedback");
+const QUIZ_FEEDBACK = {
+  omit: "It cannot. The key is required, so the reply must contain it. The reply is below.",
+  invent: "Yes. A required field with a closed list leaves the model one choice: pick a value from the list. The reply below shows which one.",
+  error: "No error. The reply is valid JSON in the right shape, which is why this mistake is easy to miss. The reply is below."
+};
+quiz.querySelectorAll("button").forEach(button => {
+  button.addEventListener("click", () => {
+    quiz.querySelectorAll("button").forEach(choice => choice.setAttribute("aria-pressed", String(choice === button)));
+    quizFeedback.textContent = QUIZ_FEEDBACK[button.dataset.answer];
+    document.getElementById("reveal").hidden = false;
+  });
+});
+
+const tabs = [...document.querySelectorAll('[role="tab"]')];
+const tabList = document.querySelector('[role="tablist"]');
+const stackedTabs = window.matchMedia("(max-width: 34rem)");
+
+function selectTab(tab) {
+  for (const button of tabs) {
+    const selected = button === tab;
+    button.setAttribute("aria-selected", String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    document.getElementById(button.getAttribute("aria-controls")).hidden = !selected;
+  }
+}
+
+function updateTabOrientation() {
+  tabList.setAttribute("aria-orientation", stackedTabs.matches ? "vertical" : "horizontal");
+}
+stackedTabs.addEventListener("change", updateTabOrientation);
+updateTabOrientation();
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => selectTab(tab));
+  tab.addEventListener("keydown", event => {
+    const previous = (index - 1 + tabs.length) % tabs.length;
+    const following = (index + 1) % tabs.length;
+    const target = {
+      ArrowLeft: previous, ArrowRight: following,
+      ArrowUp: stackedTabs.matches ? previous : undefined,
+      ArrowDown: stackedTabs.matches ? following : undefined,
+      Home: 0, End: tabs.length - 1
+    }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    tabs[target].focus();
+    selectTab(tabs[target]);
+  });
+});
+
+document.getElementById("tool-button").addEventListener("click", event => {
+  const panel = document.getElementById("tool-example");
+  panel.hidden = !panel.hidden;
+  event.currentTarget.setAttribute("aria-expanded", String(!panel.hidden));
+});
+
+render();
+</script>
+</body>
+</html>

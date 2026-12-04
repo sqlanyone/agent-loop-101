@@ -80,7 +80,29 @@ while tracking **turns and cost per completed task**.
   - Eugene Yan — [Evaluating the Effectiveness of LLM-Evaluators](https://eugeneyan.com/writing/llm-evaluators/)
   - OpenAI — [Evaluation Best Practices](https://platform.openai.com/docs/guides/evaluation-best-practices)
 
-## 5. Raw loops vs. frameworks, SDKs, and MCP
+## 5. Structured output when code reads the answer
+
+Most model output in production is read by a program, not a person: a row for a database, a queue
+name for a router, a pass or fail for a check. [`lessons/08_structured_output.py`](../lessons/08_structured_output.py)
+sends a JSON schema with the request, so the reply arrives in a fixed shape, and then checks the
+values in code. A tool call is the same idea: the model fills in a schema you wrote.
+
+- The schema guarantees the **shape**. It does not guarantee the values are **true**: in Lesson 08 a
+  required `grade` field makes the model write a grade that the email never states. Allow `null`
+  where the input may not contain the answer.
+- A reply cut off by `max_tokens`, or declined, is not complete JSON. Check `stop_reason` before
+  parsing.
+- **Trade-off:** A schema removes parsing code and "reply in JSON only" prompts, but it can hide
+  mistakes behind a valid shape, and each provider supports a different subset of JSON Schema
+  (number limits such as `minimum` are often rejected or ignored). Keep value rules in code, and
+  keep prose for replies that a person reads.
+- **Primary sources:**
+  - Claude Platform Docs — [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
+  - Fireworks Docs — [Structured outputs](https://docs.fireworks.ai/structured-responses/structured-response-formatting)
+  - OpenAI — [Structured outputs guide](https://platform.openai.com/docs/guides/structured-outputs)
+  - JSON Schema — [Understanding JSON Schema](https://json-schema.org/understanding-json-schema/)
+
+## 6. Raw loops vs. frameworks, SDKs, and MCP
 
 Many production apps wrap this loop in an agent SDK, a workflow/graph framework, or connect tools
 over the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/). Those layers add real

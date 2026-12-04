@@ -112,6 +112,26 @@ def test_create_message_guards_provider_specific_kwargs():
     assert captured[1]["cache_control"] == {"type": "ephemeral"}
 
 
+def test_create_message_sends_an_output_schema_on_both_providers():
+    captured: list[dict[str, Any]] = []
+
+    class _FakeMessages:
+        def create(self, **kwargs: Any) -> Any:
+            captured.append(kwargs)
+            return SimpleNamespace(content=[], stop_reason="end_turn")
+
+    fake_client: Any = SimpleNamespace(messages=_FakeMessages())
+    schema = {"type": "object", "properties": {"ok": {"type": "boolean"}}, "required": ["ok"]}
+    for env in ({"FIREWORKS_API_KEY": "fw-key"}, {"ANTHROPIC_API_KEY": "ant-key"}):
+        create_message(
+            fake_client, load_config(env), messages=[{"role": "user", "content": "hi"}], output_schema=schema
+        )
+
+    wanted = {"type": "json_schema", "schema": schema}
+    assert captured[0]["output_config"] == {"format": wanted}
+    assert captured[1]["output_config"] == {"effort": "low", "format": wanted}
+
+
 def test_judge_answer_handles_empty_missing_and_string_false():
     cfg = load_config({"FIREWORKS_API_KEY": "fw-key"})
     assert judge_answer(SimpleNamespace(), cfg, question="q", answer="   ", expectation="e").passed is False  # type: ignore[arg-type]
@@ -318,6 +338,7 @@ def test_trace_html_and_explain_index(tmp_path: Path):
     index = render_index(ROOT / "docs/explainers", tmp_path / "_local/reports")
     assert "The Raw Agent Loop" in index
     assert "Optimizing Context and Turns" in index
+    assert "Structured Output" in index
     assert "Test Run" in index
 
 
@@ -431,7 +452,7 @@ def test_exercise_stubs_match_working_copies():
 
 def test_html_explainers_are_offline_and_accessible():
     explainers = list((ROOT / "docs/explainers").glob("*.html"))
-    assert len(explainers) >= 2
+    assert len(explainers) >= 3
     for page in explainers:
         text = page.read_text(encoding="utf-8")
         assert "http://" not in text and "https://" not in text, f"external URL in {page.name}"
@@ -447,3 +468,4 @@ def test_html_explainers_are_offline_and_accessible():
     assert STYLE_OPEN + ARTIFACT_CSS + STYLE_CLOSE in index_text
     assert "./explainers/01-the-agent-loop.html" in index_text
     assert "./explainers/02-context-and-turns.html" in index_text
+    assert "./explainers/03-structured-output.html" in index_text

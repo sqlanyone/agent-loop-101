@@ -42,6 +42,9 @@ prefer editing Python files by hand, that works seamlessly too.)
 5. **Build a lab (45–60 min):** Start with **Lab 1** (ticket triage + prompt injection). For **Lab 4**
    (turn & context optimization), work through Lessons 06–07 and `ex03` first.
 
+**Next, when code reads the answer (30 min):** Open [**Structured Output**](https://sqlanyone.github.io/agent-loop-101/explainers/03-structured-output.html),
+run Lesson 08, then drill `ex05_structured_output.py`.
+
 ---
 
 ## Setup & providers
@@ -145,12 +148,14 @@ The four protocol rules:
 | `05_two_kinds_of_tools.py` | Deterministic tools vs. sub-agent (`course_scout`) + `--ablate` comparison | `uv run python lessons/05_two_kinds_of_tools.py 3` |
 | `06_context_and_turns.py` | Token growth, lossy summarization vs. structured durable notes | `uv run python lessons/06_context_and_turns.py` |
 | `07_eval_it.py` | Trajectory checks in code, answer checks by meaning (a judge model), turns, and cost per completed task | `uv run python lessons/07_eval_it.py` |
+| `08_structured_output.py` | A JSON schema for the reply: prose vs. a row code can store, nullable fields, the same schema as a tool | `uv run python lessons/08_structured_output.py` |
 
 ### Exercises (`exercises/`) — 10–15 min self-checked drills
 - `ex01_tool_schema.py` — Write a Python tool + JSON schema
 - `ex02_the_loop.py` — Write the agent loop from scratch (timed drill)
 - `ex03_errors.py` — Catch exceptions and return `is_error: True` as data
 - `ex04_agent_as_tool.py` — Wrap a sub-agent behind a standard tool schema
+- `ex05_structured_output.py` — Turn an email into a row with a schema, then check the values in code
 
 ### Labs (`labs/`) — end-to-end builds with `CHECK: PASS`
 - `01_ticket_triage/` — Triage support tickets, handle `KeyError`, resist prompt injection (`T-105`)
@@ -162,6 +167,7 @@ The four protocol rules:
 - [**Interactive Explainers Home**](https://sqlanyone.github.io/agent-loop-101/) — Live browser landing page (`docs/index.html`; also works 100% offline via `make explain`)
 - [**Explainer 1: The Raw Agent Loop**](https://sqlanyone.github.io/agent-loop-101/explainers/01-the-agent-loop.html) — Interactive loop step player (`docs/explainers/01-the-agent-loop.html`)
 - [**Explainer 2: Optimizing Context and Turns**](https://sqlanyone.github.io/agent-loop-101/explainers/02-context-and-turns.html) — Context & turn optimization comparator (`docs/explainers/02-context-and-turns.html`)
+- [**Explainer 3: Structured Output**](https://sqlanyone.github.io/agent-loop-101/explainers/03-structured-output.html) — From a prose reply to a row that code can store (`docs/explainers/03-structured-output.html`)
 - [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — Plain-English glossary
 - [`docs/PATTERNS_AND_SOURCES.md`](docs/PATTERNS_AND_SOURCES.md) — Production patterns, trade-offs & verified primary sources
 

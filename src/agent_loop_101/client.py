@@ -193,12 +193,16 @@ def create_message(
     effort: str | None = None,
     cache: bool = False,
     show_thinking: bool = False,
+    output_schema: dict[str, Any] | None = None,
 ) -> anthropic.types.Message:
     """Send one Messages API request, guarding provider-specific options cleanly.
 
-    Anthropic supports `output_config`, `thinking`, and top-level `cache_control`.
+    Anthropic supports an effort level, `thinking`, and top-level `cache_control`.
     Fireworks speaks the same core Messages API (`model`, `system`, `tools`, `messages`)
     and caches repeated prefixes automatically on its servers.
+
+    `output_schema` is a JSON schema for the reply (structured output, lesson 08). Both providers
+    take it as `output_config.format` and return a text block that holds JSON in that shape.
 
     Both providers report cached input apart from `usage.input_tokens`. Use `token_usage()` to
     read all the counts.
@@ -213,12 +217,17 @@ def create_message(
     if tools:
         kwargs["tools"] = tools
 
+    output_config: dict[str, Any] = {}
     if config.provider == "anthropic":
-        kwargs["output_config"] = {"effort": effort or config.effort}
+        output_config["effort"] = effort or config.effort
         if show_thinking:
             kwargs["thinking"] = {"type": "adaptive", "display": "summarized"}
         if cache:
             kwargs["cache_control"] = {"type": "ephemeral"}
+    if output_schema is not None:
+        output_config["format"] = {"type": "json_schema", "schema": output_schema}
+    if output_config:
+        kwargs["output_config"] = output_config
 
     return cast(anthropic.types.Message, client.messages.create(**kwargs))
 
