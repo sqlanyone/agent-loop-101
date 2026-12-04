@@ -42,6 +42,14 @@ for production trade-offs and primary sources).
 
 **prompt injection**: text hidden inside *data* (a support ticket, syllabus, or web page) that tries to issue commands to the model (e.g., ticket `T-105` in Lab 1). Treat tool outputs strictly as data, and back prompt rules with code guards.
 
+**structured output**: a reply that follows a JSON schema you sent with the request, so code can read it without guessing (`lessons/08_structured_output.py`). The schema guarantees the shape (keys, types, allowed words). It does not guarantee that the values are true, so your code still checks them.
+
+**JSON schema**: a description of the shape of some JSON: which keys exist, the type of each value, and which values are allowed (`enum`). A tool's `input_schema` and a structured reply both use one.
+
+**nullable field**: a field that may be `null`. A required field with no `null` option forces the model to write a value even when the input does not contain one. Allow `null` wherever "the text does not say" is a real answer.
+
+**decision model**: a model that returns a typed answer (a yes/no probability, one choice from a list, or a score) and no text. Some providers offer one as a cheaper option for sorting and checking jobs. It is the same idea as structured output with a very small schema.
+
 **eval (evaluation)**: running a repeatable set of test cases multiple times and measuring pass rate, tool trajectories, turn count, and **cost per completed task** (`lessons/07_eval_it.py`) before and after a change.
 
 **LLM judge**: a second (usually smaller/cheaper) model call that grades whether an agent's free-text answer meets an expectation by meaning rather than brittle exact-string matching (`src/agent_loop_101/judge.py`, `lessons/07_eval_it.py`).

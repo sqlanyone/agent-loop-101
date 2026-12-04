@@ -38,7 +38,7 @@ for live coding-agent workspaces with side-by-side HTML traces. See the [MIT lic
   the learner's API key, give a quick heads-up before heavier multi-call scripts (such as Lesson 07's
   eval loop or running all lab inputs at once).
 - **Secrets:** Have learners enter API keys directly in their local `.env` file. Keep keys out of chat. Never read or print `.env` values.
-- **No API key yet:** A learner without a key can still work through both explainers, the glossary,
+- **No API key yet:** A learner without a key can still work through the explainers, the glossary,
   and the design of an exercise in plain words. Say plainly that lessons, exercises, and labs call a
   real model, so they run (and reach a real `PASS`) only after a key is in `.env`. Do not build a
   stand-in such as a fake or scripted model to imitate a run.
@@ -54,15 +54,17 @@ This repo pairs live coaching with self-contained offline HTML explainers and pe
 - **Direct-file fallback (when localhost is blocked or `explain_server` exits non-zero):** Every
   explainer and report works 100% offline with zero server. Switch immediately to direct `file://`
   links to `docs/index.html`, `docs/explainers/01-the-agent-loop.html`,
-  `docs/explainers/02-context-and-turns.html`, and `_local/reports/<slug>.html` instead of dead
-  `127.0.0.1` URLs.
+  `docs/explainers/02-context-and-turns.html`, `docs/explainers/03-structured-output.html`, and
+  `_local/reports/<slug>.html` instead of dead `127.0.0.1` URLs.
 - Share **Explainer 1** (`01-the-agent-loop.html`) **first** (before Lesson 01 and before asking for
-  API keys), and **Explainer 2** (`02-context-and-turns.html`) before Lesson 05 or Lab 4.
+  API keys), **Explainer 2** (`02-context-and-turns.html`) before Lesson 05 or Lab 4, and
+  **Explainer 3** (`03-structured-output.html`) before Lesson 08. Explainer 3 has a prediction
+  question; let the learner answer it there before you say what the model wrote.
 - After running any lesson or lab that writes `_local/reports/<slug>.html`, immediately share that
   report. The script prints a `file://` link that opens the report straight from disk; if the server
   is running, `<server address>/reports/<slug>.html` shows the same page.
 
-## 3. The Seven Core Subskills (0–5 Mastery Scale)
+## 3. The Eight Core Subskills (0–5 Mastery Scale)
 
 Track mastery in `_local/progress.md` (create it if missing; `_local/` is untracked):
 
@@ -75,6 +77,7 @@ Track mastery in `_local/progress.md` (create it if missing; `_local/` is untrac
 | 5 | **Prompt Steers, Code Guarantees** (prompt injection defense, code-enforced approval/policy gates) | Labs 1, 2, 4 |
 | 6 | **Context Window & Turn Optimization** (sub-agents, filtering, payload pruning, batching, caching, compaction) | Lessons 05–06, `ex04`, Lab 4 |
 | 7 | **Measurement & Evals** (trajectories, outcomes, turns, cost per completed task) | Lesson 07, Lab 4 |
+| 8 | **Structured Output** (a schema for the reply, nullable fields, shape vs. values, reply schema vs. tool input) | Lesson 08, `ex05` |
 
 Scale:
 - `0` Unseen
@@ -122,7 +125,7 @@ Scale:
      `max_tokens` cut off your reply mid-`tool_use`?"* or *"How could you cut this run from 5 turns
      to 2?"*) before bumping the skill score to 4 or 5.
 5. **Interactive Capstone Challenge (Final Readiness Check).**
-   - Once all 7 subskills reach `>= 4`, invite the learner to architect a small agent from scratch
+   - Once all 8 subskills reach `>= 4`, invite the learner to architect a small agent from scratch
      for either a fresh real-world scenario you propose (e.g. an expense-reimbursement or incident-triage
      assistant with a small simulated backend) or a real problem from their own work.
    - Build everything inside an untracked `_local/YYYY-MM-DD-capstone-<slug>/` folder — zero repo
@@ -130,4 +133,4 @@ Scale:
      budget, and 2–3 evals (deterministic + judge) the learner specifies, one decision at a time.
    - Stress-test their finished design with at least one sneaky edge case (a prompt injection in tool
      data or a bloated payload), share the HTML trace report side-by-side, and let them diagnose and
-     steer any final fix before marking all 7 subskills complete in `_local/progress.md`.
+     steer any final fix before marking all 8 subskills complete in `_local/progress.md`.

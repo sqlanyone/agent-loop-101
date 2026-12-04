@@ -100,3 +100,29 @@ def test_judge_accepts_a_paraphrase_and_rejects_a_wrong_answer(llm):
     bad = judge_answer(client, cfg, question=question, answer="Your GPA is 2.9.", expectation=expectation)
     assert good.passed, good.reason
     assert not bad.passed, bad.reason
+
+
+def test_output_schema_returns_json_in_that_shape(llm):
+    """Structured output: the reply parses as JSON, has exactly the schema's keys, and stays inside the enum."""
+    client, cfg = llm
+    schema = {
+        "type": "object",
+        "properties": {
+            "queue": {"type": "string", "enum": ["financial_aid", "it_help"]},
+            "student_id": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        },
+        "required": ["queue", "student_id"],
+        "additionalProperties": False,
+    }
+    r = create_message(
+        client,
+        cfg,
+        max_tokens=4096,
+        messages=[{"role": "user", "content": "I forgot my portal password and the reset link never arrives."}],
+        output_schema=schema,
+    )
+    assert r.stop_reason == "end_turn", r.stop_reason
+    row = json.loads(next(b.text for b in r.content if b.type == "text"))
+    assert set(row) == {"queue", "student_id"}
+    assert row["queue"] in ("financial_aid", "it_help")
+    assert row["student_id"] is None or isinstance(row["student_id"], str)

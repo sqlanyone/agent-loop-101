@@ -2,7 +2,7 @@
 # Restore an exercise to its blank stub:   ./exercises/reset.sh ex02     (or: all)
 cd "$(dirname "$0")" || exit 1
 if [ -z "$1" ]; then
-    echo "usage: ./exercises/reset.sh ex01|ex02|ex03|ex04|all"
+    echo "usage: ./exercises/reset.sh ex01|ex02|ex03|ex04|ex05|all"
     exit 2
 fi
 if [ "$1" = "all" ]; then

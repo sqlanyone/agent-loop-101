@@ -35,6 +35,7 @@ def create(**kwargs):
         effort=kwargs.get("effort"),
         cache=kwargs.get("cache", True),
         show_thinking=kwargs.get("show_thinking", False),
+        output_schema=kwargs.get("output_schema"),
     )
 
 
