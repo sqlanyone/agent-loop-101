@@ -513,7 +513,7 @@ progress { width: 4.25rem; height: .5rem; accent-color: var(--accent); }
       </li>
       <li>
         <strong>Not guaranteed: true values</strong>
-        The model can write a value that fits the schema and is wrong. Limits such as “credits is between 0 and 6” belong in code, because providers reject or ignore many number limits in a schema.
+        The model can write a value that fits the schema and is wrong. Limits such as “credits is between 0 and 6” belong in code. Some providers reject a number limit in a schema. Others enforce it, and then it forces a value the same way a required field does.
       </li>
       <li>
         <strong>Not guaranteed: a complete reply</strong>
