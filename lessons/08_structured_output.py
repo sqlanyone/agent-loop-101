@@ -61,7 +61,8 @@ def read_json(response) -> dict | None:
     if response.stop_reason != "end_turn":
         print(f"   stopped: {response.stop_reason} (cut off or declined, so there is no complete JSON to read)")
         return None
-    return json.loads(next(b.text for b in response.content if b.type == "text"))
+    text = "".join(b.text for b in response.content if b.type == "text").strip()
+    return json.loads(text) if text else None
 
 
 def problems(credit: dict) -> list[str]:
