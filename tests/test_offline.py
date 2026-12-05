@@ -132,28 +132,40 @@ def test_create_message_sends_an_output_schema_on_both_providers():
     assert captured[1]["output_config"] == {"effort": "low", "format": wanted}
 
 
-def test_judge_answer_handles_empty_missing_and_string_false():
+def test_judge_answer_uses_output_schema_and_handles_edge_cases():
     cfg = load_config({"FIREWORKS_API_KEY": "fw-key"})
     assert judge_answer(SimpleNamespace(), cfg, question="q", answer="   ", expectation="e").passed is False  # type: ignore[arg-type]
 
-    def _client_returning(blocks: list[Any], stop_reason: str = "tool_use") -> Any:
-        return SimpleNamespace(
-            messages=SimpleNamespace(create=lambda **_: SimpleNamespace(content=blocks, stop_reason=stop_reason))
-        )
+    captured: list[dict[str, Any]] = []
 
-    str_false = _client_returning(
-        [SimpleNamespace(type="tool_use", name="record_verdict", input={"passed": "false", "reason": "wrong"})]
-    )
-    verdict = judge_answer(str_false, cfg, question="q", answer="a", expectation="e")
+    def _client_returning(blocks: list[Any], stop_reason: str = "end_turn") -> Any:
+        def _create(**kwargs: Any) -> Any:
+            captured.append(kwargs)
+            return SimpleNamespace(content=blocks, stop_reason=stop_reason)
+
+        return SimpleNamespace(messages=SimpleNamespace(create=_create))
+
+    bool_true = _client_returning([SimpleNamespace(type="text", text='{"passed": true, "reason": "ok"}')])
+    verdict = judge_answer(bool_true, cfg, question="q", answer="a", expectation="e")
+    assert verdict.passed is True and verdict.reason == "ok"
+    assert "tools" not in captured[-1]
+    assert captured[-1]["output_config"]["format"]["type"] == "json_schema"
+
+    bool_false = _client_returning([SimpleNamespace(type="text", text='{"passed": false, "reason": "wrong"}')])
+    verdict = judge_answer(bool_false, cfg, question="q", answer="a", expectation="e")
     assert verdict.passed is False and verdict.reason == "wrong"
 
-    bool_true = _client_returning(
-        [SimpleNamespace(type="tool_use", name="record_verdict", input={"passed": True, "reason": "ok"})]
-    )
-    assert judge_answer(bool_true, cfg, question="q", answer="a", expectation="e").passed is True
+    str_false = _client_returning([SimpleNamespace(type="text", text='{"passed": "false", "reason": "wrong"}')])
+    assert judge_answer(str_false, cfg, question="q", answer="a", expectation="e").passed is False
 
-    no_tool = _client_returning([SimpleNamespace(type="text", text="looks good")], stop_reason="end_turn")
-    assert judge_answer(no_tool, cfg, question="q", answer="a", expectation="e").passed is False
+    cut_off = _client_returning([SimpleNamespace(type="text", text='{"passed": true')], stop_reason="max_tokens")
+    assert judge_answer(cut_off, cfg, question="q", answer="a", expectation="e").passed is False
+
+    bad_json = _client_returning([SimpleNamespace(type="text", text="looks good")])
+    assert judge_answer(bad_json, cfg, question="q", answer="a", expectation="e").passed is False
+
+    empty_reply = _client_returning([])
+    assert judge_answer(empty_reply, cfg, question="q", answer="a", expectation="e").passed is False
 
 
 def test_estimate_cost_usd_positive():

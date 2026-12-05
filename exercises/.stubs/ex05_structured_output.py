@@ -54,11 +54,11 @@ AID_EMAIL = (
 NO_ID_EMAIL = "Hello, I forgot my portal password and the reset link never arrives. Can someone reset it?"
 
 
-def _allows_null(prop):
+def _allows_type(prop, kind):
     kinds = prop.get("type")
-    if kinds == "null" or (isinstance(kinds, list) and "null" in kinds):
+    if kinds == kind or (isinstance(kinds, list) and kind in kinds):
         return True
-    return any(_allows_null(option) for option in prop.get("anyOf", []))
+    return any(_allows_type(option, kind) for option in prop.get("anyOf", []))
 
 
 def _enum_of(prop):
@@ -76,8 +76,9 @@ def check():
     assert SCHEMA.get("additionalProperties") is False, 'set "additionalProperties": False (no extra keys)'
     assert _enum_of(props["queue"]) == QUEUES, 'queue needs "enum": QUEUES, so the model cannot invent a queue'
     assert props["urgent"].get("type") == "boolean", "urgent must be a boolean"
-    assert _allows_null(props["student_id"]), "student_id must allow null, or the model has to invent an id"
-    assert not _allows_null(props["queue"]), "queue must always be one of QUEUES, never null"
+    assert _allows_type(props["student_id"], "string"), "student_id must allow a string when an id is present"
+    assert _allows_type(props["student_id"], "null"), "student_id must allow null, or the model has to invent an id"
+    assert not _allows_type(props["queue"], "null"), "queue must always be one of QUEUES, never null"
 
     # 2. the shape of what classify() returns is guaranteed by the schema, so these checks are exact too
     row = classify(AID_EMAIL)

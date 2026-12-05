@@ -40,7 +40,8 @@ def classify(email, max_tokens=4096):
     if response.stop_reason != "end_turn":
         print(f"stopped: {response.stop_reason}")
         return None
-    return json.loads(next(b.text for b in response.content if b.type == "text"))
+    text = "".join(b.text for b in response.content if b.type == "text").strip()
+    return json.loads(text) if text else None
 
 
 def problems(row):
