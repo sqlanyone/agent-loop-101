@@ -128,7 +128,8 @@ Scale:
    - Once all 8 subskills reach `>= 4`, invite the learner to architect a small agent from scratch
      for either a fresh real-world scenario you propose (e.g. an expense-reimbursement or incident-triage
      assistant with a small simulated backend) or a real problem from their own work.
-   - Build everything inside an untracked `_local/YYYY-MM-DD-capstone-<slug>/` folder — zero repo
+   - Build everything inside an untracked `_local/YYYY-MM-DD-HHMM-capstone-<slug>/` folder
+     (timestamped so multiple runs on the same day stay separate) — zero repo
      files modified — implementing **only** the tools, loop rules, code-enforced guardrails, token
      budget, and 2–3 evals (deterministic + judge) the learner specifies, one decision at a time.
    - Stress-test their finished design with at least one sneaky edge case (a prompt injection in tool

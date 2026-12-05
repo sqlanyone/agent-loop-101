@@ -47,4 +47,4 @@ uv run python labs/04_optimize_the_loop/run.py                # your agent.py
 uv run python labs/04_optimize_the_loop/run.py --demo         # optimized reference solution
 ```
 
-Compare the generated HTML trace reports in `_local/reports/` using `make explain`.
+Compare the generated HTML trace reports using `make explain` (or open the printed `file://` links).

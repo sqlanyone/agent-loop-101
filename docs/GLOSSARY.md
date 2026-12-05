@@ -48,8 +48,6 @@ for production trade-offs and primary sources).
 
 **nullable field**: a field that may be `null`. A required field with no `null` option forces the model to write a value even when the input does not contain one. Allow `null` wherever "the text does not say" is a real answer.
 
-**decision model**: a model that returns a typed answer (a yes/no probability, one choice from a list, or a score) and no text. Some providers offer one as a cheaper option for sorting and checking jobs. It is the same idea as structured output with a very small schema.
-
 **eval (evaluation)**: running a repeatable set of test cases multiple times and measuring pass rate, tool trajectories, turn count, and **cost per completed task** (`lessons/07_eval_it.py`) before and after a change.
 
 **LLM judge**: a second (usually smaller/cheaper) model call that grades whether an agent's free-text answer meets an expectation by meaning rather than brittle exact-string matching (`src/agent_loop_101/judge.py`, `lessons/07_eval_it.py`).

@@ -19,7 +19,7 @@ Prompt 3 is the key insight for context-window optimization:
   - With course_scout: a smaller scout model reads ~11,000 tokens of syllabi in ITS OWN conversation
     and hands back ~150 tokens to the advisor.
   - With --ablate (no scout): all 5 syllabi go into the advisor's main context and get resent on
-    every subsequent turn. Watch the token counts and HTML report in _local/reports/!
+    every subsequent turn. Watch the token counts and the HTML trace report printed at the end!
 """
 
 import json

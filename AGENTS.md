@@ -51,14 +51,3 @@ When the user explicitly asks to edit repo infrastructure, lessons, tests, docs,
 - Count tokens with `token_usage(response.usage).context` (uncached + cache read + cache write),
   never `usage.input_tokens` alone. Check what a model SAYS with `agent_loop_101.judge`, not with
   exact-string matching.
-
-## 3. `_local/` Organization (Both Modes)
-
-Keep `_local/` (gitignored) organized and scannable — never scatter loose ad-hoc files at `_local/`
-root:
-- **Reserved fixed paths:** `_local/progress.md` (learner skill map) and `_local/reports/`
-  (auto-generated HTML trace reports).
-- **All other working subfolders** (plans, proposals, audits, reviews, scratch notes, experiments)
-  **must** follow `YYYY-MM-DD-<domain>-<slug>/` (for example, `_local/2026-12-02-explainers-proposal/`
-  or `_local/2026-12-02-release-audit/`) so folders sort chronologically by default in editors and
-  file browsers.
