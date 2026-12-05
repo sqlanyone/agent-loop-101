@@ -26,7 +26,7 @@ prefer editing Python files by hand, that works seamlessly too.)
    directly in your local `.env` file and keep it out of chat. From there, your agent pastes key
    code snippets and raw output right in chat, implements your exercise/lab designs faithfully so
    you can debug real transcripts and HTML trace charts (served locally at the address the agent
-   gives you, or opened as direct offline `.html` files if localhost is restricted), and tracks your progress in `_local/progress.md`.
+   gives you, or opened as direct offline `.html` files if localhost is restricted), and tracks your progress locally between sessions.
 
 ### The 2-hour core path (with or without an agent)
 
@@ -38,7 +38,7 @@ prefer editing Python files by hand, that works seamlessly too.)
 3. **Drill `ex02_the_loop.py` (20 min):** Write the agent loop from a blank stub until it passes
    cleanly (reset with `./exercises/reset.sh ex02` and try to beat 10 minutes).
 4. **Explainer 2 + Lesson 05 (15 min):** Open [**Optimizing Context and Turns**](https://sqlanyone.github.io/agent-loop-101/explainers/02-context-and-turns.html),
-   then run Lesson 05 with `--ablate` to compare sub-agent isolation side-by-side in `_local/reports/`.
+   then run Lesson 05 with `--ablate` to compare sub-agent isolation side-by-side in the generated HTML trace report.
 5. **Build a lab (45–60 min):** Start with **Lab 1** (ticket triage + prompt injection). For **Lab 4**
    (turn & context optimization), work through Lessons 06–07 and `ex03` first.
 
@@ -171,7 +171,7 @@ The four protocol rules:
 - [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — Plain-English glossary
 - [`docs/PATTERNS_AND_SOURCES.md`](docs/PATTERNS_AND_SOURCES.md) — Production patterns, trade-offs & verified primary sources
 
-Every run of Lessons 05–06 and Labs 1–4 writes a self-contained HTML trace report to `_local/reports/`.
+Every run of Lessons 05–06 and Labs 1–4 saves a self-contained HTML trace report.
 Run `make explain` (or let your coding agent launch it) and open the address it prints (by default
 `http://127.0.0.1:8765`; it moves to the next free port if another program uses that one) to browse
 explainers and your own traces side-by-side. Each run also prints a `file://` link that opens its

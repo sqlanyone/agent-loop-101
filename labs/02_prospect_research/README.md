@@ -26,4 +26,4 @@ uv run python labs/02_prospect_research/run.py --approve=yes --demo
 
 Wrap `search_contacts` + `enrich_company` inside a `research_prospect` sub-agent running on `SCOUT_MODEL`
 (from `common.py`), leaving `send_email` and the approval gate in the main agent. Compare total input
-tokens before and after in `_local/reports/`.
+tokens before and after in the generated HTML trace reports (via `make explain` or the printed links).
