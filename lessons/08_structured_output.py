@@ -175,6 +175,7 @@ print(f"   stored rows: {RECORDS}")
 if not RECORDS:
     # The model chooses whether to call a tool. A sentence that says "I recorded it" is not a record.
     print("   Nothing was stored: the model replied without calling the tool. Trust the stored row, not the sentence.")
+    print("   (The model decides this on each run. Run the lesson again to see the tool call.)")
 
 # Which one to use:
 #   - The whole job is one call (extract, classify, check): send a schema for the reply (step 2).
@@ -182,8 +183,10 @@ if not RECORDS:
 #   - A person reads the answer: plain prose (step 1). Not every reply needs a shape.
 #
 # TRY:
-#   1. Add "minimum": 1 to credits in the schema. Some providers reject it and others ignore it, which
-#      is why limits like this live in `problems()`.
+#   1. Add "minimum": 10 to credits in the schema and run step 2 again (the email says 3 credits).
+#      Some providers reject a number limit. Others enforce it, and then the model must write 10.
+#      A schema can only force a legal value. Code can reject a wrong one, which is why limits like
+#      this live in `problems()`.
 #   2. Set max_tokens=20 in step 2. What does read_json() print, and why must it not call json.loads?
 #   3. Add a key the email cannot answer, such as "semester_gpa". Make it required, then make it
 #      nullable. Compare what the model writes each time.

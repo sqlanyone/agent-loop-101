@@ -93,9 +93,10 @@ values in code. A tool call is the same idea: the model fills in a schema you wr
 - A reply cut off by `max_tokens`, or declined, is not complete JSON. Check `stop_reason` before
   parsing.
 - **Trade-off:** A schema removes parsing code and "reply in JSON only" prompts, but it can hide
-  mistakes behind a valid shape, and each provider supports a different subset of JSON Schema
-  (number limits such as `minimum` are often rejected or ignored). Keep value rules in code, and
-  keep prose for replies that a person reads.
+  mistakes behind a valid shape, and each provider supports a different subset of JSON Schema.
+  Some reject number limits such as `minimum`; others enforce them, which forces a legal value in
+  the same way a required field does. Keep value rules in code, where a wrong value can be
+  rejected, and keep prose for replies that a person reads.
 - **Primary sources:**
   - Claude Platform Docs — [Structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
   - Fireworks Docs — [Structured outputs](https://docs.fireworks.ai/structured-responses/structured-response-formatting)
